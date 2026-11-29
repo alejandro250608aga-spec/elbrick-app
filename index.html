@@ -165,7 +165,12 @@ async function loadMine(){
   render();
 }
 
-function agg(list){
+function agg(all){
+  const list = all.filter(v => v.subs != null);   // solo vídeos que ya tienen datos de Analytics
+  const pend = all.length - list.length;
+  const r = agg2(list); r.n = all.length; r.pend = pend; return r;
+}
+function agg2(list){
   const views = list.reduce((s,v)=>s+(v.aViews??v.views),0), subs = list.reduce((s,v)=>s+(v.subs||0),0), likes = list.reduce((s,v)=>s+(v.aLikes??v.likes),0);
   const pcts = list.filter(v=>v.pct!=null);
   return {n:list.length, views, subs, spk: views? subs/views*1000 : null, lpv: views? likes/views : null, pct: pcts.length? pcts.reduce((s,v)=>s+v.pct,0)/pcts.length : null};
@@ -180,12 +185,12 @@ function render(){
   $('perfiles').innerHTML = Object.keys(PERFILES).map(p => {
     const a = agg(videos.filter(v=>v.perfil===p));
     if (!a.n) return '';
-    return `<div class="prof"><b>${esc(PERFILES[p])}</b><div class="big">${fmt(a.spk,1)}</div><div class="mute">subs/1.000 · ${a.n} vídeos · ${fmt(a.subs)} subs · ${fmt(a.views)} vistas · likes/vista ${fmt(a.lpv*100,1)} % · visto ${fmt(a.pct,0)} %</div></div>`;
+    return `<div class="prof"><b>${esc(PERFILES[p])}</b><div class="big">${fmt(a.spk,1)}</div><div class="mute">subs/1.000 · ${a.n} vídeos${a.pend?' ('+a.pend+' aún sin datos)':''} · ${fmt(a.subs)} subs · ${fmt(a.views)} vistas · likes/vista ${fmt(a.lpv*100,1)} % · visto ${fmt(a.pct,0)} %</div></div>`;
   }).join('');
   const reglas = [['segunda','Segunda persona («tú»)'],['serie','Serie en partes'],['duracion','Duración 30–58 s'],['hashtags','Sin #parati / #sigueme']];
   $('reglas').innerHTML = reglas.map(([k,name]) => {
     const si = agg(videos.filter(v=>v.f[k])), no = agg(videos.filter(v=>!v.f[k]));
-    return `<div class="prof"><b>${esc(name)}</b><div class="mute">Con la regla: <b style="color:var(--grn)">${fmt(si.spk,1)}</b> subs/1.000 (${si.n} vídeos)<br>Sin ella: <b style="color:var(--red)">${fmt(no.spk,1)}</b> subs/1.000 (${no.n} vídeos)</div></div>`;
+    return `<div class="prof"><b>${esc(name)}</b><div class="mute">Con la regla: <b style="color:var(--grn)">${fmt(si.spk,1)}</b> subs/1.000 (${si.n-si.pend} con datos)<br>Sin ella: <b style="color:var(--red)">${fmt(no.spk,1)}</b> subs/1.000 (${no.n-no.pend} con datos)</div></div>`;
   }).join('');
   $('videos').innerHTML = videos.map(v => {
     const spk = (v.aViews??v.views) ? (v.subs||0)/(v.aViews??v.views)*1000 : null;
@@ -193,7 +198,7 @@ function render(){
     const tg = (ok,l)=>`<span class="tag ${ok?'ok':'no'}">${l}</span>`;
     return `<tr><td><a style="color:var(--cyan)" href="https://youtube.com/shorts/${esc(v.id)}">${esc(v.title)}</a><div class="mute">${esc(v.date)}</div></td>
       <td><select data-id="${esc(v.id)}">${opts}</select></td>
-      <td class="n">${fmt(v.aViews??v.views)}</td><td class="n">${fmt(v.subs)}</td><td class="n">${fmt(spk,1)}</td><td class="n">${fmt(v.pct,0)} %</td><td class="n">${fmt(v.aLikes??v.likes)}</td><td class="n">${v.dur} s</td>
+      <td class="n">${fmt(v.aViews??v.views)}</td><td class="n">${fmt(v.subs)}</td><td class="n">${v.subs==null?'–':fmt(spk,1)}</td><td class="n">${fmt(v.pct,0)} %</td><td class="n">${fmt(v.aLikes??v.likes)}</td><td class="n">${v.dur} s</td>
       <td>${tg(v.f.segunda,'tú')}${tg(v.f.serie,'serie')}${tg(v.f.duracion,'30–58 s')}${tg(v.f.hashtags,'hashtags')}</td></tr>`;
   }).join('');
   buildReport();
