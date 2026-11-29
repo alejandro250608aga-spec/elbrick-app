@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Brick Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#0b1530;--card:#122047;--line:#22335f;--ink:#eef3ff;--mute:#9fb0d6;--cyan:#3fe0ff;--yel:#ffd447;--org:#ff8a3d;--red:#ff4b5c;--grn:#4cc785}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,sans-serif}
+header{padding:20px max(4vw,14px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:24px;font-weight:900}h1 span{color:var(--yel)}
+h2{font-size:18px;margin:0 0 12px;font-weight:900}
+main{padding:16px max(4vw,14px);display:grid;gap:16px;max-width:1240px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:11px 18px;cursor:pointer;background:var(--cyan);color:#06122b;min-height:44px}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input,select{font:inherit;font-size:16px;background:#0b1530;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.goal{height:22px;background:#0b1530;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.goal i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--yel))}
+.big{font-size:clamp(30px,6vw,46px);font-weight:900;line-height:1}
+.mute{color:var(--mute);font-size:13px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.prof{border-radius:12px;padding:14px;background:#0e1a3c;border:1px solid var(--line)}
+.prof b{font-size:13px}.prof .big{font-size:30px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:700;white-space:nowrap}
+td.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin:1px}
+.ok{background:#173d2b;color:var(--grn)}.no{background:#3b1820;color:var(--red)}
+.alert{border-left:4px solid var(--org);padding:8px 12px;margin:8px 0;background:#0e1a3c;border-radius:8px}
+#status{font-size:13px;color:var(--mute)}
+textarea{width:100%;min-height:160px;font:13px/1.4 monospace;background:#0b1530;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:600px){h1{font-size:20px}th:nth-child(n+7),td:nth-child(n+7){display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>El Brick <span>Analytics</span></h1>
+  <div class="row"><span id="status">Sin conectar</span><button id="login">Entrar con Google</button></div>
+</header>
+<main>
+  <section class="card">
+    <h2>Objetivo de suscriptores</h2>
+    <div class="row" style="justify-content:space-between"><div class="big" id="subs">–</div><div class="mute">Meta: <input id="meta" type="number" value="100" style="width:90px"></div></div>
+    <div class="goal" style="margin-top:10px"><i id="bar" style="width:0"></i></div>
+    <p class="mute" id="faltan"></p>
+  </section>
+
+  <section class="card">
+    <h2>Rendimiento por perfil</h2>
+    <div class="grid3" id="perfiles"><p class="mute">Entra con Google para cargar tus vídeos.</p></div>
+    <p class="mute">Subs/1.000 = suscriptores ganados por cada 1.000 vistas. Perfiles: P0 Núcleo espacio · P1 Documental científico · P2 Gamer curioso. Puedes cambiar el perfil de cada vídeo en la tabla.</p>
+  </section>
+
+  <section class="card">
+    <h2>Reglas de Studio: ¿se cumplen?</h2>
+    <div class="grid3" id="reglas"></div>
+  </section>
+
+  <section class="card">
+    <h2>Tus vídeos</h2>
+    <div class="scroll"><table><thead><tr><th>Vídeo</th><th>Perfil</th><th>Vistas</th><th>Subs</th><th>Subs/1.000</th><th>% visto</th><th>Likes</th><th>Duración</th><th>Reglas</th></tr></thead><tbody id="videos"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Competencia</h2>
+    <div class="row"><input id="newComp" placeholder="@handle del canal"><button class="sec" id="addComp">Añadir</button></div>
+    <p class="mute" id="compList"></p>
+    <button id="scan">Revisar competencia</button>
+    <div id="alertas"></div>
+  </section>
+
+  <section class="card">
+    <h2>Informe para Claude</h2>
+    <p class="mute">Pulsa «Copiar informe» y pégalo en el chat de Claude: te devolverá los 3 temas de la semana con perfil, formato, gancho y CTA.</p>
+    <div class="row"><button id="copy">Copiar informe</button><span id="copied" class="mute"></span></div>
+    <textarea id="report" readonly></textarea>
+  </section>
+</main>
+
+<script>
+{
+const CLIENT_ID = '844853833159-77rlvd26deekt7e4i87emshto1t2nmrq.apps.googleusercontent.com';
+const API_KEY = 'AIzaSyAZy4flM06vUybeOt3n8rzS5mBLuFr_u-k';
+const SCOPES = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
+const PERFILES = {P0:'P0 Núcleo espacio',P1:'P1 Documental científico',P2:'P2 Gamer curioso',MX:'Mixto'};
+const KW = {
+  P2:['júpiter','jupiter','ranking','top','misterio','qué harías','que harias','terror','récord','record','cuánto cuesta','dinero','juego','minecraft'],
+  P1:['cerebro','einstein','relatividad','gps','adn','arn','maxwell','cuántic','cuantic','luz','gravedad','tiempo','memoria','neur','átomo','física','fisica','química'],
+  P0:['nasa','esa','nave','sonda','luna','marte','saturno','venus','sol','voyager','cassini','estrella','galaxia','planeta','espacio','universo','órbita','cohete','iss','superluna','eclipse']
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let token = null, videos = [], subsNow = 0, alerts = [];
+let overrides = store.get('overrides', {});
+let comps = store.get('comps', ['@ALMARGENLAB1']);
+$('meta').value = store.get('meta', 100);
+
+function status(t){ $('status').textContent = t; }
+function fmt(n,d=0){ return (n==null||isNaN(n)) ? '–' : Number(n).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d}); }
+function isoDur(s){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||''); return m ? (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0) : 0; }
+function guess(title){
+  const t = title.toLowerCase();
+  for (const p of ['P2','P1','P0']) if (KW[p].some(k => t.includes(k))) return p;
+  return 'P0';
+}
+function flags(v){
+  const t = ' '+v.title.toLowerCase()+' ';
+  return {
+    segunda: /\b(tú|tu|te|tienes|tus|ti)\b/.test(t),
+    serie: /parte\s*\d|part\s*\d|\(\d\/\d\)/.test(t),
+    duracion: v.dur >= 30 && v.dur <= 58,
+    hashtags: !/#parati|#sigueme|#sígueme/.test(v.title + ' ' + (v.desc||''))
+  };
+}
+
+async function api(url, auth=true){
+  const r = await fetch(url, auth && token ? {headers:{Authorization:'Bearer '+token}} : {});
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message);
+  return j;
+}
+
+const tokenClient = () => google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID, scope:SCOPES, callback: async r => {
+  if (r.error) { status('Error al entrar: '+r.error); return; }
+  token = r.access_token; status('Conectado'); $('login').textContent = 'Recargar';
+  try { await loadMine(); } catch(e){ status('Error: '+e.message); }
+}});
+$('login').addEventListener('click', () => {
+  if (!window.google?.accounts) { status('Cargando Google… prueba otra vez en un segundo'); return; }
+  tokenClient().requestAccessToken();
+});
+
+async function loadMine(){
+  status('Cargando canal…');
+  const ch = await api('https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true');
+  const c = ch.items[0];
+  subsNow = +c.statistics.subscriberCount;
+  const uploads = c.contentDetails.relatedPlaylists.uploads;
+  let ids = [], page = '';
+  do {
+    const pl = await api(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${uploads}${page?'&pageToken='+page:''}`);
+    ids.push(...pl.items.map(i => i.contentDetails.videoId)); page = pl.nextPageToken;
+  } while (page && ids.length < 200);
+  const meta = {};
+  for (let i=0;i<ids.length;i+=50){
+    const vv = await api('https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id='+ids.slice(i,i+50).join(','));
+    vv.items.forEach(v => meta[v.id] = {id:v.id, title:v.snippet.title, desc:v.snippet.description, date:v.snippet.publishedAt.slice(0,10), dur:isoDur(v.contentDetails.duration), views:+v.statistics.viewCount||0, likes:+v.statistics.likeCount||0});
+  }
+  status('Cargando Analytics…');
+  const start = '2020-01-01', end = new Date().toISOString().slice(0,10);
+  const an = await api(`https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${start}&endDate=${end}&metrics=views,likes,subscribersGained,averageViewPercentage&dimensions=video&sort=-views&maxResults=200`);
+  (an.rows||[]).forEach(r => { const m = meta[r[0]]; if (m){ m.aViews=r[1]; m.aLikes=r[2]; m.subs=r[3]; m.pct=r[4]; } });
+  videos = Object.values(meta).sort((a,b)=>b.date.localeCompare(a.date));
+  videos.forEach(v => { v.perfil = overrides[v.id] || guess(v.title); v.f = flags(v); });
+  status(`Conectado · ${videos.length} vídeos · Analytics con 2–3 días de retraso`);
+  render();
+}
+
+function agg(list){
+  const views = list.reduce((s,v)=>s+(v.aViews??v.views),0), subs = list.reduce((s,v)=>s+(v.subs||0),0), likes = list.reduce((s,v)=>s+(v.aLikes??v.likes),0);
+  const pcts = list.filter(v=>v.pct!=null);
+  return {n:list.length, views, subs, spk: views? subs/views*1000 : null, lpv: views? likes/views : null, pct: pcts.length? pcts.reduce((s,v)=>s+v.pct,0)/pcts.length : null};
+}
+
+function render(){
+  const meta = +$('meta').value || 100; store.set('meta', meta);
+  $('subs').textContent = fmt(subsNow);
+  $('bar').style.width = Math.min(100, subsNow/meta*100)+'%';
+  $('faltan').textContent = subsNow ? (subsNow>=meta ? '¡Meta conseguida!' : `Faltan ${fmt(meta-subsNow)} para ${fmt(meta)}.`) : '';
+  if (!videos.length) return;
+  $('perfiles').innerHTML = Object.keys(PERFILES).map(p => {
+    const a = agg(videos.filter(v=>v.perfil===p));
+    if (!a.n) return '';
+    return `<div class="prof"><b>${esc(PERFILES[p])}</b><div class="big">${fmt(a.spk,1)}</div><div class="mute">subs/1.000 · ${a.n} vídeos · ${fmt(a.subs)} subs · ${fmt(a.views)} vistas · likes/vista ${fmt(a.lpv*100,1)} % · visto ${fmt(a.pct,0)} %</div></div>`;
+  }).join('');
+  const reglas = [['segunda','Segunda persona («tú»)'],['serie','Serie en partes'],['duracion','Duración 30–58 s'],['hashtags','Sin #parati / #sigueme']];
+  $('reglas').innerHTML = reglas.map(([k,name]) => {
+    const si = agg(videos.filter(v=>v.f[k])), no = agg(videos.filter(v=>!v.f[k]));
+    return `<div class="prof"><b>${esc(name)}</b><div class="mute">Con la regla: <b style="color:var(--grn)">${fmt(si.spk,1)}</b> subs/1.000 (${si.n} vídeos)<br>Sin ella: <b style="color:var(--red)">${fmt(no.spk,1)}</b> subs/1.000 (${no.n} vídeos)</div></div>`;
+  }).join('');
+  $('videos').innerHTML = videos.map(v => {
+    const spk = (v.aViews??v.views) ? (v.subs||0)/(v.aViews??v.views)*1000 : null;
+    const opts = Object.entries(PERFILES).map(([k,l])=>`<option value="${k}"${k===v.perfil?' selected':''}>${esc(l.split(' ')[0])}</option>`).join('');
+    const tg = (ok,l)=>`<span class="tag ${ok?'ok':'no'}">${l}</span>`;
+    return `<tr><td><a style="color:var(--cyan)" href="https://youtube.com/shorts/${esc(v.id)}">${esc(v.title)}</a><div class="mute">${esc(v.date)}</div></td>
+      <td><select data-id="${esc(v.id)}">${opts}</select></td>
+      <td class="n">${fmt(v.aViews??v.views)}</td><td class="n">${fmt(v.subs)}</td><td class="n">${fmt(spk,1)}</td><td class="n">${fmt(v.pct,0)} %</td><td class="n">${fmt(v.aLikes??v.likes)}</td><td class="n">${v.dur} s</td>
+      <td>${tg(v.f.segunda,'tú')}${tg(v.f.serie,'serie')}${tg(v.f.duracion,'30–58 s')}${tg(v.f.hashtags,'hashtags')}</td></tr>`;
+  }).join('');
+  buildReport();
+}
+
+$('videos').addEventListener('change', e => {
+  const id = e.target.dataset.id; if (!id) return;
+  overrides[id] = e.target.value; store.set('overrides', overrides);
+  const v = videos.find(x=>x.id===id); if (v) v.perfil = e.target.value;
+  render();
+});
+$('meta').addEventListener('change', render);
+
+function renderComps(){ $('compList').innerHTML = comps.map((c,i)=>`${esc(c)} <a href="#" data-i="${i}" style="color:var(--red)">×</a>`).join(' · ') || 'Sin canales'; }
+$('compList').addEventListener('click', e => { const i = e.target.dataset.i; if (i==null) return; e.preventDefault(); comps.splice(+i,1); store.set('comps',comps); renderComps(); });
+$('addComp').addEventListener('click', () => { let h = $('newComp').value.trim(); if (!h) return; if (!h.startsWith('@')) h='@'+h; comps.push(h); store.set('comps',comps); $('newComp').value=''; renderComps(); });
+
+$('scan').addEventListener('click', async () => {
+  alerts = []; $('alertas').innerHTML = '<p class="mute">Revisando…</p>';
+  for (const h of comps){
+    try {
+      const ch = await api(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails,statistics,snippet&forHandle=${encodeURIComponent(h)}&key=${API_KEY}`, false);
+      if (!ch.items?.length){ alerts.push({h, err:'No encontrado'}); continue; }
+      const up = ch.items[0].contentDetails.relatedPlaylists.uploads;
+      const pl = await api(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=25&playlistId=${up}&key=${API_KEY}`, false);
+      const ids = pl.items.map(i=>i.contentDetails.videoId).join(',');
+      const vv = await api(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids}&key=${API_KEY}`, false);
+      const list = vv.items.map(v=>({id:v.id,title:v.snippet.title,date:v.snippet.publishedAt.slice(0,10),views:+v.statistics.viewCount||0,dur:isoDur(v.contentDetails.duration)}));
+      const sorted = list.map(v=>v.views).sort((a,b)=>a-b), med = sorted[Math.floor(sorted.length/2)]||0;
+      list.forEach(v => { if (med && v.views >= 3*med) alerts.push({h, v, x: v.views/med, med}); });
+      if (!list.some(v=>med && v.views>=3*med)) alerts.push({h, quiet:true, med, n:list.length});
+    } catch(e){ alerts.push({h, err:e.message}); }
+  }
+  $('alertas').innerHTML = alerts.map(a => a.err ? `<div class="alert">${esc(a.h)}: ${esc(a.err)}</div>`
+    : a.quiet ? `<div class="alert" style="border-color:var(--line)">${esc(a.h)}: sin vídeos ≥3× (mediana ${fmt(a.med)} vistas en ${a.n} vídeos)</div>`
+    : `<div class="alert"><b>${esc(a.h)}</b> · ${fmt(a.x,1)}× su mediana · <a style="color:var(--cyan)" href="https://youtube.com/shorts/${esc(a.v.id)}">${esc(a.v.title)}</a><div class="mute">${fmt(a.v.views)} vistas · ${a.v.dur} s · ${esc(a.v.date)} · mediana del canal ${fmt(a.med)}</div></div>`).join('');
+  buildReport();
+});
+
+function buildReport(){
+  const lines = [`INFORME EL BRICK · ${new Date().toLocaleDateString('es-ES')}`, `Suscriptores: ${subsNow} / meta ${$('meta').value}`, '', 'POR PERFIL (subs/1.000 · vídeos · % visto):'];
+  Object.keys(PERFILES).forEach(p => { const a = agg(videos.filter(v=>v.perfil===p)); if (a.n) lines.push(`- ${PERFILES[p]}: ${fmt(a.spk,1)} · ${a.n} · ${fmt(a.pct,0)} %`); });
+  lines.push('', 'ÚLTIMOS 10 VÍDEOS (título · perfil · vistas · subs · % visto · duración · flags):');
+  videos.slice(0,10).forEach(v => lines.push(`- ${v.title} · ${v.perfil} · ${v.aViews??v.views} · ${v.subs??'?'} · ${v.pct!=null?Math.round(v.pct)+'%':'?'} · ${v.dur}s · ${Object.entries(v.f).filter(([,x])=>x).map(([k])=>k).join(',')||'-'}`));
+  const top = [...videos].filter(v=>(v.aViews??v.views)>100).sort((a,b)=>((b.subs||0)/(b.aViews??b.views))-((a.subs||0)/(a.aViews??a.views))).slice(0,3);
+  lines.push('', 'MEJORES CONVERSORES:'); top.forEach(v => lines.push(`- ${v.title} (${v.subs} subs)`));
+  const hot = alerts.filter(a=>a.v);
+  if (hot.length){ lines.push('', 'COMPETENCIA ≥3×:'); hot.forEach(a => lines.push(`- ${a.h}: ${a.v.title} · ${a.v.views} vistas · ${a.v.dur}s · ${a.x.toFixed(1)}×`)); }
+  lines.push('', 'Pide: 3 temas para esta semana con perfil, formato (serie/bucle/historia), gancho de 2 s, duración y CTA, siguiendo las reglas de app-perfiles-plan.md.');
+  $('report').value = lines.join('\n');
+}
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('report').value); $('copied').textContent = 'Copiado'; }
+  catch(e){ $('report').select(); $('copied').textContent = 'Selecciona y copia a mano'; }
+});
+
+renderComps(); render();
+}
+</script>
+</body>
+</html>
