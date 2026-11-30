@@ -77,6 +77,21 @@ textarea{width:100%;min-height:160px;font:13px/1.4 monospace;background:#0b1530;
     <div id="alertas"></div>
   </section>
 
+  <section class="card" id="pred">
+    <h2>Predictor (aprende de tus vídeos)</h2>
+    <p class="mute">Compara un vídeo que vas a publicar con tus vídeos que ya tienen datos y pondera más los parecidos. Con pocos vídeos es orientativo; acierta más cuantos más publiques.</p>
+    <div class="grid3">
+      <label>Título<br><input id="pT" style="width:100%" placeholder="¿Qué te pasaría si cayeras en un agujero negro?"></label>
+      <label>Duración (s)<br><input id="pD" type="number" value="50" style="width:100%"></label>
+      <label>Perfil<br><select id="pP" style="width:100%"><option value="P0">P0 Núcleo espacio</option><option value="P1">P1 Documental</option><option value="P2">P2 Gamer</option></select></label>
+    </div>
+    <div class="row" style="margin:12px 0" id="pChecks"></div>
+    <div class="row"><button id="pGo">Predecir</button><button class="sec" id="pAuto">Rellenar casillas desde el título</button></div>
+    <div id="pOut"></div>
+    <h2 style="margin-top:18px;font-size:15px">Predicciones guardadas</h2>
+    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Título</th><th>% visto pred.</th><th>Subs/1.000 pred.</th><th>Real</th></tr></thead><tbody id="pHist"></tbody></table></div>
+  </section>
+
   <section class="card">
     <h2>Informe para Claude</h2>
     <p class="mute">Pulsa «Copiar informe» y pégalo en el chat de Claude: te devolverá los 3 temas de la semana con perfil, formato, gancho y CTA.</p>
@@ -101,7 +116,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let token = null, videos = [], subsNow = 0, alerts = [];
 let overrides = store.get('overrides', {});
-let comps = store.get('comps', ['@ALMARGENLAB1']);
+let comps = store.get('comps', ['@ALMARGENLAB1','@UniversoSideral']);
 $('meta').value = store.get('meta', 100);
 
 function status(t){ $('status').textContent = t; }
@@ -115,7 +130,7 @@ function guess(title){
 function flags(v){
   const t = ' '+v.title.toLowerCase()+' ';
   return {
-    segunda: /\b(tú|tu|te|tienes|tus|ti)\b/.test(t),
+    segunda: /(^|[^a-záéíóúñ])(tú|tu|te|tienes|tus|ti|eres|estás|has|ves|sientes)(?=[^a-záéíóúñ]|$)/.test(t),
     serie: /parte\s*\d|part\s*\d|\(\d\/\d\)/.test(t),
     duracion: v.dur >= 30 && v.dur <= 58,
     hashtags: !/#parati|#sigueme|#sígueme/.test(v.title + ' ' + (v.desc||''))
@@ -182,11 +197,32 @@ function render(){
   $('bar').style.width = Math.min(100, subsNow/meta*100)+'%';
   $('faltan').textContent = subsNow ? (subsNow>=meta ? '¡Meta conseguida!' : `Faltan ${fmt(meta-subsNow)} para ${fmt(meta)}.`) : '';
   if (!videos.length) return;
-  $('perfiles').innerHTML = Object.keys(PERFILES).map(p => {
-    const a = agg(videos.filter(v=>v.perfil===p));
-    if (!a.n) return '';
-    return `<div class="prof"><b>${esc(PERFILES[p])}</b><div class="big">${fmt(a.spk,1)}</div><div class="mute">subs/1.000 · ${a.n} vídeos${a.pend?' ('+a.pend+' aún sin datos)':''} · ${fmt(a.subs)} subs · ${fmt(a.views)} vistas · likes/vista ${fmt(a.lpv*100,1)} % · visto ${fmt(a.pct,0)} %</div></div>`;
-  }).join('');
+  const all = agg(videos.filter(v=>v.subs!=null));
+  const cards = Object.keys(PERFILES).map(p => {
+    const vs = videos.filter(v=>v.perfil===p); if (!vs.length) return null;
+    const a = agg(vs), withData = vs.filter(v=>v.subs!=null);
+    const best = [...withData].sort((x,y)=>(y.subs/(y.aViews||1))-(x.subs/(x.aViews||1)))[0];
+    return {p, a, n:vs.length, nd:withData.length, best};
+  }).filter(Boolean);
+  const maxSpk = Math.max(0.1, ...cards.map(c=>c.a.spk||0), all.spk||0);
+  $('perfiles').innerHTML = cards.map(c => {
+    const pend = c.nd === 0;
+    const conf = c.nd >= 5 ? 'fiable' : c.nd >= 2 ? 'pocos datos' : 'sin base';
+    const diff = (!pend && all.spk) ? ((c.a.spk/all.spk - 1)*100) : null;
+    const w = pend ? 0 : (c.a.spk||0)/maxSpk*100, wAvg = (all.spk||0)/maxSpk*100;
+    return `<div class="prof">
+      <div class="row" style="justify-content:space-between"><b>${esc(PERFILES[c.p])}</b><span class="tag ${c.nd>=5?'ok':'no'}">${conf}</span></div>
+      ${pend ? `<div class="big" style="color:var(--mute)">Pendiente</div><div class="mute">${c.n} vídeos, ninguno con datos de Analytics aún (llegan en 2–3 días)</div>`
+      : `<div class="row" style="align-items:baseline;gap:10px"><div class="big">${fmt(c.a.spk,1)}</div><span class="mute">subs/1.000</span>
+          ${diff!=null?`<b style="color:${diff>=0?'var(--grn)':'var(--red)'}">${diff>=0?'+':''}${fmt(diff,0)} % vs media</b>`:''}</div>
+        <div style="position:relative;height:10px;background:#0b1530;border-radius:9px;margin:8px 0">
+          <i style="position:absolute;inset:0 auto 0 0;width:${w}%;background:var(--cyan);border-radius:9px"></i>
+          <i title="media del canal" style="position:absolute;top:-4px;bottom:-4px;left:${wAvg}%;width:2px;background:var(--yel)"></i></div>
+        <div class="mute">${fmt(c.a.subs)} subs · ${fmt(c.a.views)} vistas · visto ${fmt(c.a.pct,0)} % · likes/vista ${fmt(c.a.lpv*100,1)} %</div>
+        <div class="mute">${c.nd} de ${c.n} vídeos con datos${c.n>c.nd?` · ${c.n-c.nd} pendientes`:''}</div>
+        ${c.best?`<div class="mute" style="margin-top:6px">Mejor: <span style="color:var(--ink)">${esc(c.best.title.replace(/#\S+/g,'').trim())}</span> (${c.best.subs} subs)</div>`:''}`}
+    </div>`;
+  }).join('') + `<p class="mute" style="grid-column:1/-1">Línea amarilla = media del canal (${fmt(all.spk,1)} subs/1.000). «Fiable» = 5 o más vídeos con datos.</p>`;
   const reglas = [['segunda','Segunda persona («tú»)'],['serie','Serie en partes'],['duracion','Duración 30–58 s'],['hashtags','Sin #parati / #sigueme']];
   $('reglas').innerHTML = reglas.map(([k,name]) => {
     const si = agg(videos.filter(v=>v.f[k])), no = agg(videos.filter(v=>!v.f[k]));
@@ -256,6 +292,87 @@ $('copy').addEventListener('click', async () => {
 });
 
 renderComps(); render();
+
+// ---------- PREDICTOR ----------
+const FEATS = [
+  ['segunda','Segunda persona («tú»)'],['serie','Serie / Parte N'],['cliff','Cliffhanger o pregunta'],
+  ['peligro','Peligro / catástrofe'],['cielo','Algo que ves en el cielo'],['voz0','Voz desde el segundo 0'],['nucleo','Tema núcleo (espacio)']
+];
+const RX = {
+  peligro:/caer|cayeras|morir|morirá|destru|aplast|explot|asesin|fin del|muerte|choque|impact|agujero negro|quemar|congel|presión/,
+  cielo:/luna|sol\b|eclipse|aurora|superluna|estrella polar|meteor|lluvia de estrellas|planeta visible|cielo/,
+  cliff:/\?|parte\s*\d|\.\.\.|…/
+};
+function featsFromTitle(title, perfil){
+  const t = ' '+title.toLowerCase()+' ';
+  return {
+    segunda: /(^|[^a-záéíóúñ])(tú|tu|te|tienes|tus|ti|eres|estás|has|ves|sientes|cayeras|pesarías)(?=[^a-záéíóúñ]|$)/.test(t),
+    serie: /parte\s*\d|part\s*\d/.test(t),
+    cliff: RX.cliff.test(t), peligro: RX.peligro.test(t), cielo: RX.cielo.test(t),
+    voz0: true, nucleo: perfil === 'P0'
+  };
+}
+function vecOf(f, dur){ return [...FEATS.map(([k])=>f[k]?1:0), Math.min(dur,90)/60]; }
+const W8 = [1.2,1.4,1.0,1.1,0.9,0.6,1.0,1.3];   // pesos por rasgo (duración la última)
+function dist(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=W8[i]*(a[i]-b[i])**2; return Math.sqrt(s); }
+function trainSet(){
+  return videos.filter(v=>v.pct!=null && (v.aViews??v.views)>100).map(v=>{
+    const f = featsFromTitle(v.title, v.perfil); f.voz0 = true;
+    return {v, x:vecOf(f, v.dur), pct:v.pct, spk:(v.subs||0)/(v.aViews||v.views)*1000};
+  });
+}
+function predict(x, data){
+  if (data.length < 3) return null;
+  const ds = data.map(d=>({d, w:1/(0.15+dist(x,d.x))**2}));
+  const sw = ds.reduce((s,a)=>s+a.w,0);
+  const m = k => ds.reduce((s,a)=>s+a.w*a.d[k],0)/sw;
+  const sd = (k,mu) => Math.sqrt(ds.reduce((s,a)=>s+a.w*(a.d[k]-mu)**2,0)/sw);
+  const pct=m('pct'), spk=m('spk');
+  const neff = sw**2/ds.reduce((s,a)=>s+a.w*a.w,0);
+  return {pct, spk, pctSd:sd('pct',pct), spkSd:sd('spk',spk), neff,
+          near: ds.sort((a,b)=>b.w-a.w).slice(0,3).map(a=>a.d)};
+}
+function readForm(){
+  const f = {}; FEATS.forEach(([k])=>f[k]=$('pc_'+k).checked);
+  return {title:$('pT').value.trim()||'(sin título)', dur:+$('pD').value||50, perfil:$('pP').value, f};
+}
+$('pChecks').innerHTML = FEATS.map(([k,l])=>`<label class="tag" style="padding:8px 12px;font-size:13px;background:#0e1a3c;cursor:pointer"><input type="checkbox" id="pc_${k}" ${k==='voz0'?'checked':''}> ${esc(l)}</label>`).join('');
+$('pAuto').addEventListener('click', ()=>{
+  const f = featsFromTitle($('pT').value, $('pP').value);
+  FEATS.forEach(([k])=>{ if (k!=='voz0') $('pc_'+k).checked = f[k]; });
+});
+let preds = store.get('preds', []);
+$('pGo').addEventListener('click', ()=>{
+  const data = trainSet();
+  if (data.length < 3){ $('pOut').innerHTML = '<p class="mute">Entra con Google y espera a tener al menos 3 vídeos con datos de Analytics.</p>'; return; }
+  const F = readForm(), x = vecOf(F.f, F.dur), p = predict(x, data);
+  // sensibilidad: qué cambia si activas/desactivas cada rasgo
+  const sens = FEATS.map(([k,l],i)=>{ const x2=[...x]; x2[i]=1-x2[i]; const q=predict(x2,data); return {k,l,on:!!x[i],d:q.pct-p.pct, ds:q.spk-p.spk}; })
+    .sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  const durs = [15,20,30,45,55].map(d=>{ const x2=[...x]; x2[x.length-1]=d/60; return [d, predict(x2,data).pct]; });
+  const bestDur = durs.reduce((a,b)=>b[1]>a[1]?b:a);
+  const conf = p.neff>=6?'media':p.neff>=3?'baja':'muy baja';
+  $('pOut').innerHTML = `<div class="grid3" style="margin-top:14px">
+    <div class="prof"><b>% visto esperado</b><div class="big">${fmt(p.pct,0)} %</div><div class="mute">rango ≈ ${fmt(Math.max(0,p.pct-p.pctSd),0)}–${fmt(p.pct+p.pctSd,0)} %</div></div>
+    <div class="prof"><b>Subs/1.000 esperados</b><div class="big">${fmt(p.spk,1)}</div><div class="mute">rango ≈ ${fmt(Math.max(0,p.spk-p.spkSd),1)}–${fmt(p.spk+p.spkSd,1)} · media canal ${fmt(agg(videos).spk,1)}</div></div>
+    <div class="prof"><b>Confianza</b><div class="big" style="font-size:26px">${conf}</div><div class="mute">se apoya en ≈${fmt(p.neff,0)} vídeos parecidos de ${data.length}</div></div></div>
+    <h2 style="font-size:15px;margin-top:14px">Qué cambiaría el resultado</h2>
+    ${sens.slice(0,4).map(s=>`<div class="mute">${s.on?'Quitar':'Añadir'} «${esc(s.l)}»: <b style="color:${s.d>=0?'var(--grn)':'var(--red)'}">${s.d>=0?'+':''}${fmt(s.d,0)} % visto</b>, ${s.ds>=0?'+':''}${fmt(s.ds,1)} subs/1.000</div>`).join('')}
+    <div class="mute">Duración con mejor % visto previsto: <b style="color:var(--ink)">${bestDur[0]} s</b> (${fmt(bestDur[1],0)} %)</div>
+    <h2 style="font-size:15px;margin-top:14px">Tus vídeos más parecidos</h2>
+    ${p.near.map(d=>`<div class="mute">${esc(d.v.title.replace(/#\S+/g,'').trim())} · ${fmt(d.pct,0)} % visto · ${fmt(d.spk,1)} subs/1.000</div>`).join('')}`;
+  preds.unshift({date:new Date().toISOString().slice(0,10), title:F.title, pct:p.pct, spk:p.spk});
+  preds = preds.slice(0,50); store.set('preds', preds); renderPreds();
+});
+function renderPreds(){
+  $('pHist').innerHTML = preds.map(r=>{
+    const norm = s=>s.toLowerCase().replace(/[^a-záéíóúñ0-9 ]/g,'').trim().slice(0,30);
+    const real = videos.find(v=>norm(v.title).startsWith(norm(r.title).slice(0,20)) && v.pct!=null);
+    return `<tr><td>${esc(r.date)}</td><td>${esc(r.title)}</td><td class="n">${fmt(r.pct,0)} %</td><td class="n">${fmt(r.spk,1)}</td>
+      <td class="n">${real?`${fmt(real.pct,0)} % · ${fmt((real.subs||0)/(real.aViews||real.views)*1000,1)}`:'<span class="mute">pendiente</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="mute">Aún no hay predicciones.</td></tr>';
+}
+renderPreds();
 }
 </script>
 </body>
