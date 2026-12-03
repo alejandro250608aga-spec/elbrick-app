@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>El Brick Analytics</title>
+<meta name="description" content="Panel de analítica para el canal de YouTube El Brick: suscriptores, rendimiento por perfil, competencia y predictor de vídeos.">
+<meta name="theme-color" content="#0b1530">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b1530'/><text x='50' y='68' font-size='56' text-anchor='middle' font-family='Arial' font-weight='900' fill='%23ffd447'>B</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -37,6 +40,9 @@ td.n{text-align:right;white-space:nowrap}
 #status{font-size:13px;color:var(--mute)}
 textarea{width:100%;min-height:160px;font:13px/1.4 monospace;background:#0b1530;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+a{color:var(--cyan)}
 @media(max-width:600px){h1{font-size:20px}th:nth-child(n+7),td:nth-child(n+7){display:none}}
 </style>
 </head>
@@ -48,7 +54,7 @@ textarea{width:100%;min-height:160px;font:13px/1.4 monospace;background:#0b1530;
 <main>
   <section class="card">
     <h2>Objetivo de suscriptores</h2>
-    <div class="row" style="justify-content:space-between"><div class="big" id="subs">–</div><div class="mute">Meta: <input id="meta" type="number" value="100" style="width:90px"></div></div>
+    <div class="row" style="justify-content:space-between"><div class="big" id="subs">–</div><div class="mute"><label for="meta">Meta:</label> <input id="meta" type="number" value="100" style="width:90px"></div></div>
     <div class="goal" style="margin-top:10px"><i id="bar" style="width:0"></i></div>
     <p class="mute" id="faltan"></p>
   </section>
@@ -71,7 +77,7 @@ textarea{width:100%;min-height:160px;font:13px/1.4 monospace;background:#0b1530;
 
   <section class="card">
     <h2>Competencia</h2>
-    <div class="row"><input id="newComp" placeholder="@handle del canal"><button class="sec" id="addComp">Añadir</button></div>
+    <div class="row"><input id="newComp" placeholder="@handle del canal" aria-label="Handle del canal de la competencia"><button class="sec" id="addComp">Añadir</button></div>
     <p class="mute" id="compList"></p>
     <button id="scan">Revisar competencia</button>
     <div id="alertas"></div>
@@ -96,7 +102,7 @@ textarea{width:100%;min-height:160px;font:13px/1.4 monospace;background:#0b1530;
     <h2>Informe para Claude</h2>
     <p class="mute">Pulsa «Copiar informe» y pégalo en el chat de Claude: te devolverá los 3 temas de la semana con perfil, formato, gancho y CTA.</p>
     <div class="row"><button id="copy">Copiar informe</button><span id="copied" class="mute"></span></div>
-    <textarea id="report" readonly></textarea>
+    <textarea id="report" readonly aria-label="Informe"></textarea>
   </section>
 </main>
 
@@ -109,7 +115,7 @@ const PERFILES = {P0:'P0 Núcleo espacio',P1:'P1 Documental científico',P2:'P2 
 const KW = {
   P2:['júpiter','jupiter','ranking','top','misterio','qué harías','que harias','terror','récord','record','cuánto cuesta','dinero','juego','minecraft'],
   P1:['cerebro','einstein','relatividad','gps','adn','arn','maxwell','cuántic','cuantic','luz','gravedad','tiempo','memoria','neur','átomo','física','fisica','química'],
-  P0:['nasa','esa','nave','sonda','luna','marte','saturno','venus','sol','voyager','cassini','estrella','galaxia','planeta','espacio','universo','órbita','cohete','iss','superluna','eclipse']
+  P0:['nasa','nave','sonda','luna','marte','saturno','venus','sol','voyager','cassini','estrella','galaxia','planeta','espacio','universo','órbita','cohete','iss','superluna','eclipse']
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -122,9 +128,12 @@ $('meta').value = store.get('meta', 100);
 function status(t){ $('status').textContent = t; }
 function fmt(n,d=0){ return (n==null||isNaN(n)) ? '–' : Number(n).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d}); }
 function isoDur(s){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||''); return m ? (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0) : 0; }
+// Palabra completa si es corta (≤4 letras), prefijo si es larga ('cuántic' → 'cuántica')
+const KWRX = Object.fromEntries(Object.entries(KW).map(([p,ws]) => [p, new RegExp('(?<![\\p{L}\\d])(' + ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + (w.length<=4 ? '(?![\\p{L}\\d])' : '')).join('|') + ')', 'u')]));
 function guess(title){
   const t = title.toLowerCase();
-  for (const p of ['P2','P1','P0']) if (KW[p].some(k => t.includes(k))) return p;
+  for (const p of ['P2','P1','P0']) if (KWRX[p].test(t)) return p;
+  if (/\bESA\b/.test(title)) return 'P0';
   return 'P0';
 }
 function flags(v){
@@ -133,13 +142,15 @@ function flags(v){
     segunda: /(^|[^a-záéíóúñ])(tú|tu|te|tienes|tus|ti|eres|estás|has|ves|sientes)(?=[^a-záéíóúñ]|$)/.test(t),
     serie: /parte\s*\d|part\s*\d|\(\d\/\d\)/.test(t),
     duracion: v.dur >= 30 && v.dur <= 58,
-    hashtags: !/#parati|#sigueme|#sígueme/.test(v.title + ' ' + (v.desc||''))
+    hashtags: !/#parati|#sigueme|#sígueme/i.test(v.title + ' ' + (v.desc||''))
   };
 }
 
 async function api(url, auth=true){
   const r = await fetch(url, auth && token ? {headers:{Authorization:'Bearer '+token}} : {});
-  const j = await r.json();
+  let j;
+  try { j = await r.json(); } catch(e) { throw new Error(`Respuesta no válida (HTTP ${r.status})`); }
+  if (r.status === 401 && auth) { token = null; $('login').textContent = 'Entrar con Google'; throw new Error('La sesión ha caducado: vuelve a entrar con Google'); }
   if (j.error) throw new Error(j.error.message);
   return j;
 }
@@ -147,7 +158,9 @@ async function api(url, auth=true){
 const tokenClient = () => google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID, scope:SCOPES, callback: async r => {
   if (r.error) { status('Error al entrar: '+r.error); return; }
   token = r.access_token; status('Conectado'); $('login').textContent = 'Recargar';
+  $('login').disabled = true;
   try { await loadMine(); } catch(e){ status('Error: '+e.message); }
+  finally { $('login').disabled = false; }
 }});
 $('login').addEventListener('click', () => {
   if (!window.google?.accounts) { status('Cargando Google… prueba otra vez en un segundo'); return; }
@@ -157,7 +170,8 @@ $('login').addEventListener('click', () => {
 async function loadMine(){
   status('Cargando canal…');
   const ch = await api('https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true');
-  const c = ch.items[0];
+  const c = ch.items?.[0];
+  if (!c) throw new Error('Esta cuenta de Google no tiene canal de YouTube');
   subsNow = +c.statistics.subscriberCount;
   const uploads = c.contentDetails.relatedPlaylists.uploads;
   let ids = [], page = '';
@@ -232,7 +246,7 @@ function render(){
     const spk = (v.aViews??v.views) ? (v.subs||0)/(v.aViews??v.views)*1000 : null;
     const opts = Object.entries(PERFILES).map(([k,l])=>`<option value="${k}"${k===v.perfil?' selected':''}>${esc(l.split(' ')[0])}</option>`).join('');
     const tg = (ok,l)=>`<span class="tag ${ok?'ok':'no'}">${l}</span>`;
-    return `<tr><td><a style="color:var(--cyan)" href="https://youtube.com/shorts/${esc(v.id)}">${esc(v.title)}</a><div class="mute">${esc(v.date)}</div></td>
+    return `<tr><td><a target="_blank" rel="noopener" href="https://youtube.com/shorts/${esc(v.id)}">${esc(v.title)}</a><div class="mute">${esc(v.date)}</div></td>
       <td><select data-id="${esc(v.id)}">${opts}</select></td>
       <td class="n">${fmt(v.aViews??v.views)}</td><td class="n">${fmt(v.subs)}</td><td class="n">${v.subs==null?'–':fmt(spk,1)}</td><td class="n">${fmt(v.pct,0)} %</td><td class="n">${fmt(v.aLikes??v.likes)}</td><td class="n">${v.dur} s</td>
       <td>${tg(v.f.segunda,'tú')}${tg(v.f.serie,'serie')}${tg(v.f.duracion,'30–58 s')}${tg(v.f.hashtags,'hashtags')}</td></tr>`;
@@ -250,17 +264,25 @@ $('meta').addEventListener('change', render);
 
 function renderComps(){ $('compList').innerHTML = comps.map((c,i)=>`${esc(c)} <a href="#" data-i="${i}" style="color:var(--red)">×</a>`).join(' · ') || 'Sin canales'; }
 $('compList').addEventListener('click', e => { const i = e.target.dataset.i; if (i==null) return; e.preventDefault(); comps.splice(+i,1); store.set('comps',comps); renderComps(); });
-$('addComp').addEventListener('click', () => { let h = $('newComp').value.trim(); if (!h) return; if (!h.startsWith('@')) h='@'+h; comps.push(h); store.set('comps',comps); $('newComp').value=''; renderComps(); });
+function addComp(){
+  let h = $('newComp').value.trim().replace(/^https?:\/\/(www\.)?youtube\.com\//i,'').replace(/\/.*$/,'');
+  if (!h) return; if (!h.startsWith('@')) h='@'+h;
+  if (!comps.some(c => c.toLowerCase() === h.toLowerCase())) { comps.push(h); store.set('comps',comps); }
+  $('newComp').value=''; renderComps();
+}
+$('addComp').addEventListener('click', addComp);
+$('newComp').addEventListener('keydown', e => { if (e.key === 'Enter') addComp(); });
 
 $('scan').addEventListener('click', async () => {
-  alerts = []; $('alertas').innerHTML = '<p class="mute">Revisando…</p>';
+  alerts = []; $('alertas').innerHTML = '<p class="mute">Revisando…</p>'; $('scan').disabled = true;
   for (const h of comps){
     try {
       const ch = await api(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails,statistics,snippet&forHandle=${encodeURIComponent(h)}&key=${API_KEY}`, false);
       if (!ch.items?.length){ alerts.push({h, err:'No encontrado'}); continue; }
       const up = ch.items[0].contentDetails.relatedPlaylists.uploads;
       const pl = await api(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=25&playlistId=${up}&key=${API_KEY}`, false);
-      const ids = pl.items.map(i=>i.contentDetails.videoId).join(',');
+      const ids = (pl.items||[]).map(i=>i.contentDetails.videoId).join(',');
+      if (!ids){ alerts.push({h, err:'El canal no tiene vídeos públicos'}); continue; }
       const vv = await api(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids}&key=${API_KEY}`, false);
       const list = vv.items.map(v=>({id:v.id,title:v.snippet.title,date:v.snippet.publishedAt.slice(0,10),views:+v.statistics.viewCount||0,dur:isoDur(v.contentDetails.duration)}));
       const sorted = list.map(v=>v.views).sort((a,b)=>a-b), med = sorted[Math.floor(sorted.length/2)]||0;
@@ -268,9 +290,11 @@ $('scan').addEventListener('click', async () => {
       if (!list.some(v=>med && v.views>=3*med)) alerts.push({h, quiet:true, med, n:list.length});
     } catch(e){ alerts.push({h, err:e.message}); }
   }
+  $('scan').disabled = false;
+  alerts.sort((a,b) => (b.x||0) - (a.x||0));
   $('alertas').innerHTML = alerts.map(a => a.err ? `<div class="alert">${esc(a.h)}: ${esc(a.err)}</div>`
     : a.quiet ? `<div class="alert" style="border-color:var(--line)">${esc(a.h)}: sin vídeos ≥3× (mediana ${fmt(a.med)} vistas en ${a.n} vídeos)</div>`
-    : `<div class="alert"><b>${esc(a.h)}</b> · ${fmt(a.x,1)}× su mediana · <a style="color:var(--cyan)" href="https://youtube.com/shorts/${esc(a.v.id)}">${esc(a.v.title)}</a><div class="mute">${fmt(a.v.views)} vistas · ${a.v.dur} s · ${esc(a.v.date)} · mediana del canal ${fmt(a.med)}</div></div>`).join('');
+    : `<div class="alert"><b>${esc(a.h)}</b> · ${fmt(a.x,1)}× su mediana · <a target="_blank" rel="noopener" href="https://youtube.com/shorts/${esc(a.v.id)}">${esc(a.v.title)}</a><div class="mute">${fmt(a.v.views)} vistas · ${a.v.dur} s · ${esc(a.v.date)} · mediana del canal ${fmt(a.med)}</div></div>`).join('');
   buildReport();
 });
 
@@ -341,6 +365,8 @@ $('pAuto').addEventListener('click', ()=>{
   const f = featsFromTitle($('pT').value, $('pP').value);
   FEATS.forEach(([k])=>{ if (k!=='voz0') $('pc_'+k).checked = f[k]; });
 });
+$('pP').addEventListener('change', () => { $('pc_nucleo').checked = $('pP').value === 'P0'; });
+$('pc_nucleo').checked = $('pP').value === 'P0';
 let preds = store.get('preds', []);
 $('pGo').addEventListener('click', ()=>{
   const data = trainSet();
@@ -361,13 +387,16 @@ $('pGo').addEventListener('click', ()=>{
     <div class="mute">Duración con mejor % visto previsto: <b style="color:var(--ink)">${bestDur[0]} s</b> (${fmt(bestDur[1],0)} %)</div>
     <h2 style="font-size:15px;margin-top:14px">Tus vídeos más parecidos</h2>
     ${p.near.map(d=>`<div class="mute">${esc(d.v.title.replace(/#\S+/g,'').trim())} · ${fmt(d.pct,0)} % visto · ${fmt(d.spk,1)} subs/1.000</div>`).join('')}`;
-  preds.unshift({date:new Date().toISOString().slice(0,10), title:F.title, pct:p.pct, spk:p.spk});
+  const today = new Date().toISOString().slice(0,10);
+  preds = preds.filter(r => !(r.date === today && r.title === F.title));   // re-predecir sustituye, no duplica
+  preds.unshift({date:today, title:F.title, pct:p.pct, spk:p.spk});
   preds = preds.slice(0,50); store.set('preds', preds); renderPreds();
 });
 function renderPreds(){
   $('pHist').innerHTML = preds.map(r=>{
     const norm = s=>s.toLowerCase().replace(/[^a-záéíóúñ0-9 ]/g,'').trim().slice(0,30);
-    const real = videos.find(v=>norm(v.title).startsWith(norm(r.title).slice(0,20)) && v.pct!=null);
+    const key = norm(r.title).slice(0,20);
+    const real = key.length >= 5 ? videos.find(v=>norm(v.title).startsWith(key) && v.pct!=null) : null;
     return `<tr><td>${esc(r.date)}</td><td>${esc(r.title)}</td><td class="n">${fmt(r.pct,0)} %</td><td class="n">${fmt(r.spk,1)}</td>
       <td class="n">${real?`${fmt(real.pct,0)} % · ${fmt((real.subs||0)/(real.aViews||real.views)*1000,1)}`:'<span class="mute">pendiente</span>'}</td></tr>`;
   }).join('') || '<tr><td colspan="5" class="mute">Aún no hay predicciones.</td></tr>';
