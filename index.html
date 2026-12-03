@@ -92,6 +92,19 @@ summary{cursor:pointer;font-weight:700}
     <h3>Predicciones guardadas</h3>
     <div class="scroll"><table><thead><tr><th>Fecha</th><th>Idea</th><th>Perfil · diseño</th><th class="n">Punt.</th><th class="n">Alcance pred.</th><th class="n">% visto pred.</th><th class="n">Subs/1.000 pred.</th><th>Real</th></tr></thead><tbody id="pHist"></tbody></table></div>
     <div class="row" style="margin-top:8px"><button class="sec small" id="pClear">Borrar historial</button></div>
+    <h3>Validación: ¿acertó con los vídeos que ya publicaste?</h3>
+    <div id="pVal"><p class="mute">Cuando publiques una idea que hayas predicho (con el mismo comienzo de título) y pase una semana, aquí verás el error real del predictor.</p></div>
+  </section>
+
+  <section class="card" id="explorer">
+    <h2>Explorador: qué combinación maximiza tus resultados</h2>
+    <p class="mute">Prueba todas las combinaciones de <b>tema</b> (los tuyos y los huecos de la competencia), <b>gancho</b>, <b>perfil</b>, <b>diseño</b> y <b>duración</b> con el motor entrenado. Separa lo que ya sabes que funciona (apuestas) de lo que todavía no has probado pero podría superarlo (experimentos).</p>
+    <div class="row" style="margin-bottom:10px">
+      <label for="xObj">Maximizar</label><select id="xObj"><option value="reach">Visualizaciones (alcance)</option><option value="spk">Captación de suscriptores</option><option value="eq">Equilibrado</option></select>
+      <label class="row" style="gap:6px"><input type="checkbox" id="xGaps" checked> Incluir huecos de la competencia</label>
+      <button class="sec small" id="xGo">Recalcular</button>
+    </div>
+    <div id="xOut"><p class="mute">Entra con Google para explorar.</p></div>
   </section>
 
   <section class="card">
@@ -124,6 +137,7 @@ summary{cursor:pointer;font-weight:700}
 
   <section class="card">
     <h2>Tus vídeos</h2>
+    <div class="row" style="margin-bottom:8px"><button class="sec small" id="bkExp">Exportar copia de seguridad</button><label class="sec small" style="cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--ink)">Importar copia<input type="file" id="bkImp" accept="application/json" hidden></label><span class="mute" id="bkMsg">Tus etiquetas solo viven en este navegador: guarda una copia de vez en cuando.</span></div>
     <p class="mute">Asigna a cada vídeo su <b>diseño</b> (0–6) y revisa su perfil: es lo que el predictor usa para aprender qué estilo le va a cada público. Alcance = vistas del vídeo frente a la mediana de tus Shorts (1,0× = un vídeo típico tuyo).</p>
     <div class="scroll"><table class="vt"><thead><tr><th>Vídeo</th><th>Perfil</th><th>Diseño</th><th class="n">Vistas</th><th class="n">Alcance</th><th class="n">Subs</th><th class="n">Subs/1.000</th><th class="n">% visto</th><th class="n">Likes</th><th class="n">Compart.</th><th class="n">Duración</th><th>Reglas</th></tr></thead><tbody id="videos"></tbody></table></div>
   </section>
@@ -165,6 +179,8 @@ let disenos = store.get('disenos', {});
 let comps = store.get('comps', ['@ALMARGENLAB1','@UniversoSideral']);
 let compData = store.get('compData', null);       // última revisión de la competencia
 let preds = store.get('preds', []);
+let wHist = store.get('wHist', []);       // cómo cambian los pesos con el tiempo
+let lastX = null;                         // último resultado del explorador
 $('meta').value = store.get('meta', 100);
 $('pDis').innerHTML += Object.entries(DISENOS).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
 
@@ -190,7 +206,7 @@ function flags(v){
 
 // ---------- Texto: temas de un título ----------
 const deacc = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'');
-const STOP = new Set(deacc(`para como pero porque cuando donde desde hasta sobre entre este esta estos estas esto aqui alli solo todo todos toda todas tiene tienen tenia sera seria puede pueden podria hace hacer hizo mas menos muy cual cuales quien quienes cuanto cuantos cuanta nadie nada algo alguien otro otra otros otras porque ellos ellas nosotros vosotros usted ustedes tuyo suyo mismo misma cada tras ante bajo segun durante mientras entonces tambien ademas aunque luego ahora antes despues siempre nunca jamas aqui donde dentro fuera encima debajo cerca lejos parte part shorts short video videos viral parati fyp sigueme subscribe suscribete ciencia science datos curiosidades manana hoy ayer cosas cosa gente veces verdad realmente increible curiosidad sabias pasaria pasa paso pasar would what this that with from your have`).split(/\s+/));
+const STOP = new Set(deacc(`para como pero porque cuando donde desde hasta sobre entre este esta estos estas esto aqui alli solo todo todos toda todas tiene tienen tenia sera seria puede pueden podria hace hacer hizo mas menos muy cual cuales quien quienes cuanto cuantos cuanta nadie nada algo alguien otro otra otros otras porque ellos ellas nosotros vosotros usted ustedes tuyo suyo mismo misma cada tras ante bajo segun durante mientras entonces tambien ademas aunque luego ahora antes despues siempre nunca jamas aqui donde dentro fuera encima debajo cerca lejos parte part shorts short video videos viral parati fyp sigueme subscribe suscribete ciencia science datos curiosidades manana hoy ayer cosas cosa gente veces verdad realmente increible veras verias sabias sabes pasaria pasarias pasaria cayeras caerias fueras serias tendrias harias podrias vivirias sobrevivirias sobrevivirias tocarias flotarias pesarias imagina imaginas mira mirar cuenta cuentan contado igual explica explicado descubre descubrieron existe existen dentro fuera pasa paso ocurre ocurriria esta estas eres estar tener ser vamos quiero necesitas debes deberias curiosidad sabias pasaria pasa paso pasar would what this that with from your have`).split(/\s+/));
 const LABEL = {};      // raíz → palabra legible
 function toks(title){
   const out = new Set();
@@ -328,14 +344,16 @@ function trainModel(){
     const mu = mean(ys) ?? 0, sd = Math.sqrt(mean(ys.map(y=>(y-mu)**2)) ?? 0) || (k==='reach'?0.3:k==='pct'?15:1);
     sets[k] = idx; stats[k] = {mu, sd, n:idx.length};
   }
-  const loo = (k, W, H) => {
+  const HLS = [Infinity, 365, 180, 90, 45];   // vida media en días: cuánto "olvida" vídeos antiguos
+  const RECS = HLS.map(hl => data.map(d => hl===Infinity ? 1 : 0.5**(Math.max(0,d.v.age)/hl)));
+  const loo = (k, W, H, R = RECS[0]) => {
     const idx = sets[k]; if (idx.length < 4) return null;
     const sum = idx.reduce((s,i)=>s+data[i].v[k],0);
     let se=0, ae=0, ab=0;
     for (const i of idx){
       const y = data[i].v[k], muI = (sum-y)/(idx.length-1);
       let sw=0, swy=0;
-      for (const j of idx){ if (j===i) continue; const w = Math.exp(-dot(W,C[i][j])/H); sw+=w; swy+=w*data[j].v[k]; }
+      for (const j of idx){ if (j===i) continue; const w = Math.exp(-dot(W,C[i][j])/H)*R[j]; sw+=w; swy+=w*data[j].v[k]; }
       const p = (swy+LAMBDA*muI)/(sw+LAMBDA);
       se += (p-y)**2; ae += Math.abs(p-y); ab += Math.abs(muI-y);
     }
@@ -343,33 +361,34 @@ function trainModel(){
     return {nmse: se/m/stats[k].sd**2, mae: ae/m, maeBase: ab/m, rmse: Math.sqrt(se/m), n:m};
   };
   // Cada métrica aprende sus propios pesos: el diseño puede decidir el alcance sin influir en el % visto
-  const W = {}, H = {}, evals = {}, learned = {};
+  const W = {}, H = {}, HL = {}, rec = {}, evals = {}, learned = {};
   for (const k in TG){
-    let w = DIMS.map(()=>1), h = 2;
+    let w = DIMS.map(()=>1), h = 2, t = 0;
     learned[k] = stats[k].n >= 8;
     if (learned[k]){
-      const obj = (w,h) => loo(k,w,h).nmse;
-      let best = obj(w,h);
+      const obj = (w,h,t) => loo(k,w,h,RECS[t]).nmse;
+      let best = obj(w,h,t);
       for (let pass=0; pass<2; pass++){
-        for (const hh of [0.5,1,2,4,8]) { const e = obj(w,hh); if (e < best-1e-4){ best=e; h=hh; } }
+        for (const hh of [0.5,1,2,4,8]) { const e = obj(w,hh,t); if (e < best-1e-4){ best=e; h=hh; } }
+        for (let tt=1; tt<HLS.length; tt++) { const e = obj(w,h,tt); if (e < best*0.99){ best=e; t=tt; } }
         for (let m=0; m<w.length; m++) for (const val of [0,0.25,0.5,1,2,4]) {
           if (val===w[m]) continue;
-          const w2 = [...w]; w2[m] = val; const e = obj(w2,h);
+          const w2 = [...w]; w2[m] = val; const e = obj(w2,h,t);
           if (e < best*0.99){ best=e; w=w2; }      // solo cambia si mejora al menos un 1 %
         }
       }
     }
-    W[k] = w; H[k] = h; evals[k] = loo(k,w,h);
+    W[k] = w; H[k] = h; HL[k] = HLS[t]; rec[k] = RECS[t]; evals[k] = loo(k,w,h,RECS[t]);
   }
   const nTrain = Math.max(0, ...Object.values(stats).map(s=>s.n));
-  return {data, sets, stats, W, H, evals, learned, nTrain};
+  return {data, sets, stats, W, H, HL, rec, evals, learned, nTrain};
 }
 
 function predictOne(it, k){
   const M = model, idx = M.sets[k], st = M.stats[k];
   if (!idx.length) return null;
   let sw=0, swy=0; const ws = [];
-  for (const i of idx){ const d = M.data[i], w = Math.exp(-dot(M.W[k], comp(it,d.it))/M.H[k]); sw+=w; swy+=w*d.v[k]; ws.push([w,d]); }
+  for (const i of idx){ const d = M.data[i], w = Math.exp(-dot(M.W[k], comp(it,d.it))/M.H[k]) * M.rec[k][i]; sw+=w; swy+=w*d.v[k]; ws.push([w,d]); }
   const pred = (swy+LAMBDA*st.mu)/(sw+LAMBDA);
   const err = M.evals[k]?.rmse ?? st.sd;
   return {pred, err, sw, near: ws.sort((a,b)=>b[0]-a[0]).slice(0,3).map(([w,d])=>({w,v:d.v}))};
@@ -399,8 +418,15 @@ function designCounts(){ const c = {}; model.sets.reach.forEach(i=>{ const d=mod
 function retrain(){
   const t0 = performance.now();
   model = videos.length ? trainModel() : null;
-  if (model) model.ms = performance.now()-t0;
+  if (model){
+    model.ms = performance.now()-t0;
+    const today = new Date().toISOString().slice(0,10), imp = k => { const e = model.evals[k]; return e && e.maeBase ? +(1-e.mae/e.maeBase).toFixed(3) : null; };
+    wHist = wHist.filter(h => h.date !== today);
+    wHist.unshift({date:today, n:model.stats.reach.n, nd:Object.keys(disenos).length, W:Object.fromEntries(Object.keys(TG).map(k=>[k, model.W[k]])), HL:Object.fromEntries(Object.keys(TG).map(k=>[k, model.HL[k]===Infinity?0:model.HL[k]])), imp:Object.fromEntries(Object.keys(TG).map(k=>[k, imp(k)]))});
+    wHist = wHist.slice(0,60); store.set('wHist', wHist);
+  }
   render();
+  runExplorer();
 }
 
 function renderModel(){
@@ -424,6 +450,8 @@ function renderModel(){
     <div class="scroll"><table><thead><tr><th>Dimensión</th>${ks.map(k=>`<th style="width:15%">${TG[k].l}</th>`).join('')}<th>Efecto en tus datos (${esc($('pObj').selectedOptions[0].text)})</th></tr></thead><tbody>
     ${DIMS.map((d,m)=>`<tr><td>${esc(d.l)}</td>${ks.map(k=>wCell(k,m)).join('')}<td>${effects[d.k]||'<span class="mute">–</span>'}</td></tr>`).join('')}
     </tbody></table></div>
+    <p class="mute">Memoria: ${ks.map(k=>`${TG[k].l} ${M.HL[k]===Infinity?'usa todos tus vídeos por igual':`da la mitad de peso a un vídeo de hace ${M.HL[k]} días`}`).join(' · ')}. Si tu público está cambiando, el motor lo detecta y da más peso a lo reciente.</p>
+    ${wHist.length>1?`<h3>Cómo han evolucionado los pesos</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th class="n">Shorts</th><th class="n">Con diseño</th><th class="n">Mejora alcance</th><th class="n">Mejora subs</th><th>Lo que más pesaba en el alcance</th></tr></thead><tbody>${wHist.slice(0,12).map(h=>`<tr><td>${esc(h.date)}</td><td class="n">${h.n}</td><td class="n">${h.nd??'–'}</td><td class="n">${h.imp.reach==null?'–':fmt(h.imp.reach*100,0)+' %'}</td><td class="n">${h.imp.spk==null?'–':fmt(h.imp.spk*100,0)+' %'}</td><td class="mute">${DIMS.map((d,m)=>({l:d.l,w:h.W.reach?.[m]??0})).filter(x=>x.w>0).sort((a,b)=>b.w-a.w).slice(0,3).map(x=>esc(x.l)).join(' · ')}</td></tr>`).join('')}</tbody></table></div><p class="mute">Se guarda una foto por día. Si la mejora sube a medida que publicas y etiquetas, el motor está aprendiendo.</p>`:''}
     <p class="mute">Peso alto = esa dimensión separa bien los vídeos que funcionan de los que no. El efecto compara la media de los vídeos que la tienen con los que no; con menos de 3 vídeos por grupo no se muestra.</p>`;
 }
 function effectRows(obj){
@@ -517,17 +545,164 @@ function renderRun(obj){
 }
 function heatBg(z){ z = clamp(z,-1,1); return z>=0 ? `rgba(76,199,133,${0.12+0.5*z})` : `rgba(255,75,92,${0.12+0.5*-z})`; }
 
+const normT = s=>deacc(s.toLowerCase()).replace(/#\S+/g,'').replace(/[^a-z0-9ñ ]/g,'').replace(/\s+/g,' ').trim();
+function matchReal(r){ const key = normT(r.title).slice(0,20); return key.length >= 5 ? videos.find(v=>normT(v.title).startsWith(key) && v.date >= r.date) || null : null; }
 function renderPreds(){
-  const norm = s=>deacc(s.toLowerCase()).replace(/#\S+/g,'').replace(/[^a-z0-9ñ ]/g,'').replace(/\s+/g,' ').trim();
+  renderValidation();
   $('pHist').innerHTML = preds.map(r=>{
-    const key = norm(r.title).slice(0,20);
-    const real = key.length >= 5 ? videos.find(v=>norm(v.title).startsWith(key) && v.date >= r.date) : null;
+    const real = matchReal(r);
     const realTxt = !real ? '<span class="mute">pendiente</span>' : real.age < MIN_AGE ? `<span class="mute">publicado hace ${Math.floor(real.age)} días</span>`
       : `${fx(real.reach)} · ${real.pct!=null?fmt(real.pct,0)+' %':'–'} · ${real.spk!=null?fmt(real.spk,1):'–'}`;
     return `<tr><td>${esc(r.date)}</td><td>${esc(r.title)}</td><td>${r.p?esc(r.p+' · '+(DISENOS[r.d]||'')):'–'}</td><td class="n">${r.s??'–'}</td><td class="n">${fx(r.reach)}</td><td class="n">${r.pct!=null?fmt(r.pct,0)+' %':'–'}</td><td class="n">${fmt(r.spk,1)}</td><td>${realTxt}</td></tr>`;
   }).join('') || '<tr><td colspan="8" class="mute">Aún no hay predicciones.</td></tr>';
 }
+function validation(){
+  const rows = preds.map(r=>({r, v:matchReal(r)})).filter(x=>x.v && x.v.age>=MIN_AGE && x.r.reach!=null && x.v.dur<=SHORT_MAX);
+  if (!rows.length) return null;
+  const dR = rows.map(x=>x.v.reach - x.r.reach), pr = rows.filter(x=>x.r.pct!=null && x.v.pct!=null), dP = pr.map(x=>x.v.pct - x.r.pct);
+  const sr = rows.filter(x=>x.r.spk!=null && x.v.spk!=null), dS = sr.map(x=>x.v.spk - x.r.spk);
+  const dir = rows.filter(x=>Math.sign(x.r.reach)===Math.sign(x.v.reach)).length/rows.length;
+  const rank = a => { const o = a.map((x,i)=>[x,i]).sort((p,q)=>p[0]-q[0]), r = []; o.forEach(([,i],j)=>r[i]=j); return r; };
+  let rho = null;
+  if (rows.length >= 4){ const a = rank(rows.map(x=>x.r.reach)), b = rank(rows.map(x=>x.v.reach)), n = rows.length; rho = 1 - 6*a.reduce((s,x,i)=>s+(x-b[i])**2,0)/(n*(n*n-1)); }
+  return {rows, n:rows.length, maeR:mean(dR.map(Math.abs)), biasR:mean(dR), maeP:mean(dP.map(Math.abs)), biasP:mean(dP), maeS:mean(dS.map(Math.abs)), biasS:mean(dS), dir, rho};
+}
+function renderValidation(){
+  const V = validation();
+  if (!V){ $('pVal').innerHTML = '<p class="mute">Cuando publiques una idea que hayas predicho (con el mismo comienzo de título) y pase una semana, aquí verás el error real del predictor.</p>'; return; }
+  const bias = V.biasR>0.04 ? `tus vídeos están rindiendo <b class="pos">${fmt((10**V.biasR-1)*100,0)} % más</b> de lo previsto (el predictor es conservador)` : V.biasR<-0.04 ? `el predictor está siendo <b class="negc">optimista: sobreestima tus vistas un ${fmt((1-10**V.biasR)*100,0)} %</b>` : 'no hay sesgo apreciable en las vistas';
+  $('pVal').innerHTML = `<div class="grid4">
+    <div class="prof"><b>Predicciones validadas</b><div class="big" style="font-size:28px">${V.n}</div></div>
+    <div class="prof"><b>Error medio en vistas</b><div class="big" style="font-size:28px">×${fmt(10**V.maeR,2)}</div><div class="mute">×1,00 = perfecto</div></div>
+    <div class="prof"><b>Acierta si supera tu mediana</b><div class="big" style="font-size:28px">${fmt(V.dir*100,0)} %</div><div class="mute">50 % = tirar una moneda</div></div>
+    <div class="prof"><b>Ordena bien las ideas</b><div class="big" style="font-size:28px">${V.rho==null?'–':fmt(V.rho,2)}</div><div class="mute">1 = orden perfecto · 0 = al azar${V.rho==null?' · hace falta ≥4':''}</div></div></div>
+    <p class="mute">Sesgo: ${bias}.${V.maeP!=null?` Error medio en % visto: ${fmt(V.maeP,1)} pts (sesgo ${V.biasP>=0?'+':''}${fmt(V.biasP,1)}).`:''}${V.maeS!=null?` Error en subs/1.000: ${fmt(V.maeS,2)}.`:''} El motor se reentrena con cada vídeo nuevo, así que estos errores deberían bajar a medida que publicas.</p>`;
+}
 $('pClear').addEventListener('click', ()=>{ if (!preds.length || !confirm('¿Borrar todas las predicciones guardadas?')) return; preds = []; store.set('preds', preds); renderPreds(); buildReport(); });
+
+// ================= EXPLORADOR =================
+const HOOKS = [
+  {l:'Pregunta en 2.ª persona', f:{segunda:1,cliff:1}, ex:t=>`¿Qué te pasaría si fueras a ${t}?`},
+  {l:'Peligro en 2.ª persona', f:{segunda:1,cliff:1,peligro:1}, ex:t=>`¿Sobrevivirías a ${t}?`},
+  {l:'Afirmación en 2.ª persona', f:{segunda:1}, ex:t=>`Nunca verás ${t} igual`},
+  {l:'Serie (Parte N)', f:{serie:1,cliff:1}, ex:t=>`${t}: parte 1`},
+  {l:'Récord con cifra', f:{superl:1,numero:1}, ex:t=>`${t}: el récord de 45 millones`},
+  {l:'Algo que verás en el cielo', f:{cielo:1}, ex:t=>`Esta noche verás ${t} en el cielo`},
+  {l:'Dato o afirmación', f:{}, ex:t=>`Así es ${t} por dentro`}
+];
+const XDURS = [20,30,40,50,60], XPERF = ['P0','P1','P2'], XDIS = Object.keys(DISENOS);
+function explorerTopics(useGaps){
+  const cnt = {}; videos.filter(v=>v.dur<=SHORT_MAX).forEach(v=>v.tk.forEach(t=>cnt[t]=(cnt[t]||0)+1));
+  const nSh = videos.filter(v=>v.dur<=SHORT_MAX).length, maxDf = Math.max(3, nSh*0.25);
+  const mine = Object.entries(cnt).filter(([,n])=>n<=maxDf).sort((a,b)=>b[1]-a[1]).slice(0,16).map(([t,n])=>({tks:[t], l:LABEL[t]||t, src:'tuyo', n}));
+  const g = useGaps ? (gapData()?.gaps||[]).slice(0,8).map(s=>({tks:s.ts, l:s.ts.map(t=>LABEL[t]||t).join(' '), src:'hueco', n:s.n})) : [];
+  return [...mine, ...g.filter(x=>!mine.some(m=>m.tks[0]===x.tks[0]))];
+}
+function explore(obj){
+  const M = model, topics = explorerTopics($('xGaps').checked);
+  if (!M || !topics.length || M.stats.reach.n < 3) return null;
+  const B = BIN.length, pre = {};
+  for (const k in TG){            // las distancias se separan por dimensión: se precalculan una vez
+    const idx = M.sets[k], W = M.W[k], its = idx.map(i=>M.data[i].it);
+    pre[k] = {
+      hook: HOOKS.map(h => its.map(it => BIN.reduce((s,[b],m)=>s + W[m]*((!!h.f[b])!==it.f[b]?1:0), 0))),
+      per: XPERF.map(p => its.map(it => W[B]*(p!==it.perfil?1:0))),
+      dis: XDIS.map(d => its.map(it => W[B+1]*(it.diseno===''?0.5:d===it.diseno?0:1))),
+      dur: XDURS.map(u => its.map(it => W[B+2]*Math.min(2,Math.abs(u-it.dur)/20)**2)),
+      top: topics.map(t => its.map(it => W[B+3]*(1-jac(t.tks,it.tk)))),
+      y: idx.map(i=>M.data[i].v[k]), rec: idx.map(i=>M.rec[k][i]), H:M.H[k], mu:M.stats[k].mu, err:M.evals[k]?.rmse ?? M.stats[k].sd, n:idx.length
+    };
+  }
+  const cellN = {}; M.sets.reach.forEach(i=>{ const v = M.data[i].v; cellN[v.perfil+'|'+v.diseno] = (cellN[v.perfil+'|'+v.diseno]||0)+1; });
+  const dems = topics.map(t=>demand(t.tks));
+  const all = [];
+  topics.forEach((t,ti)=>HOOKS.forEach((h,hi)=>XPERF.forEach((p,pi)=>XDIS.forEach((d,di)=>XDURS.forEach((u,ui)=>{
+    const r = {};
+    for (const k in TG){ const P = pre[k]; if (!P.n){ r[k] = null; continue; }
+      let sw=0, swy=0; for (let j=0;j<P.n;j++){ const w = Math.exp(-(P.hook[hi][j]+P.per[pi][j]+P.dis[di][j]+P.dur[ui][j]+P.top[ti][j])/P.H)*P.rec[j]; sw+=w; swy+=w*P.y[j]; }
+      r[k] = {pred:(swy+LAMBDA*P.mu)/(sw+LAMBDA), err:P.err, sw}; }
+    all.push({ti,hi,pi,di,ui,t,p,d,u,r,s:score(r,obj,dems[ti]),cell:cellN[p+'|'+d]||0,dem:dems[ti]});
+  })))));
+  all.sort((a,b)=>b.s-a.s);
+  // apuestas: combinaciones con base real (≥2 vídeos de ese perfil+diseño), un tema distinto cada una
+  const bets = [], seenS = new Set(), useT = {};
+  for (const c of all){
+    const key = c.hi+'|'+c.p+'|'+c.d;
+    if (c.cell<2 || c.r.reach.sw<0.7 || seenS.has(key) || (useT[c.ti]||0)>=2) continue;
+    seenS.add(key); useT[c.ti] = (useT[c.ti]||0)+1; bets.push(c); if (bets.length>=6) break;
+  }
+  // experimentos: perfil+diseño casi sin probar, ordenados por su potencial (puntuación + incertidumbre)
+  const exps = [], seenCell = new Set();
+  for (const c of [...all].filter(c=>c.cell<2).map(c=>({...c, ucb:c.s + 20/(1+c.r.reach.sw)})).sort((a,b)=>b.ucb-a.ucb)){
+    const key = c.p+'|'+c.d; if (seenCell.has(key)) continue; seenCell.add(key); exps.push(c); if (exps.length>=4) break;
+  }
+  // qué valor de cada variable permite la mejor puntuación (con el resto elegido de forma óptima)
+  const marg = (key, vals, lbl) => vals.map((v,i)=>{ const best = all.find(c=>c[key]===i); return {l:lbl(v,i), s:best?.s ?? 0, best}; }).sort((a,b)=>b.s-a.s);
+  const spread = arr => arr[0].s - arr.at(-1).s;
+  return {n:all.length, bets, exps, topics, obj, spread,
+    marg:{ 'Tema':marg('ti',topics,t=>t.l+(t.src==='hueco'?' (hueco)':'')).slice(0,8), 'Gancho':marg('hi',HOOKS,h=>h.l), 'Perfil':marg('pi',XPERF,p=>PERFILES[p]), 'Diseño':marg('di',XDIS,d=>DISENOS[d]), 'Duración':marg('ui',XDURS,u=>u+' s') }};
+}
+function runExplorer(){
+  if (!model){ return; }
+  const t0 = performance.now(); lastX = explore($('xObj').value); const ms = performance.now()-t0;
+  if (!lastX){ $('xOut').innerHTML = '<p class="mute">Hacen falta al menos 3 Shorts con más de una semana.</p>'; buildReport(); return; }
+  const X = lastX, objTxt = $('xObj').selectedOptions[0].text.toLowerCase();
+  const ex = c => HOOKS[c.hi].ex(c.t.l);
+  const pred = c => `${fx(c.r.reach.pred)} vistas · ${c.r.spk?fmt(c.r.spk.pred,1)+' subs/1.000':''}${c.r.pct?' · '+fmt(c.r.pct.pred,0)+' % visto':''}`;
+  const use = c => `<button class="sec small" data-use='${esc(JSON.stringify({t:ex(c), p:c.p, d:c.d, u:c.u}))}'>Probar en el predictor</button>`;
+  const card = (c, extra) => `<div class="prof"><div class="row" style="justify-content:space-between"><b>${esc(c.t.l)}${c.t.src==='hueco'?' <span class="tag neu">hueco</span>':''}</b><span class="score tag ${scoreCls(c.s)}">${c.s}</span></div>
+    <div style="margin:6px 0"><span class="mute">Ejemplo:</span> «${esc(ex(c))}»</div>
+    <div class="mute">${esc(HOOKS[c.hi].l)} · ${esc(c.p)} · ${esc(DISENOS[c.d])} · ${c.u} s</div>
+    <div class="mute">${pred(c)}</div>${extra||''}<div style="margin-top:8px">${use(c)}</div></div>`;
+  const margHtml = Object.entries(X.marg).map(([k,arr])=>{ const max = Math.max(...arr.map(a=>a.s),1), min = Math.min(...arr.map(a=>a.s));
+    return `<div class="prof"><b>${k}</b>${arr.map((a,i)=>`<div style="margin-top:6px"><div class="row" style="justify-content:space-between;font-size:13px"><span${i===0?' style="color:var(--yel);font-weight:700"':''}>${esc(a.l)}</span><span class="mute">${a.s}</span></div><div class="bar"><i style="width:${max>min?(a.s-min)/(max-min)*85+15:100}%;${i===0?'background:var(--yel)':''}"></i></div></div>`).join('')}</div>`; }).join('');
+  $('xOut').innerHTML = `<p class="mute">${fmt(X.n)} combinaciones evaluadas en ${fmt(ms,0)} ms para maximizar ${esc(objTxt)}.</p>
+    <h3>Mejores apuestas (combinaciones que ya has probado al menos 2 veces)</h3>
+    ${X.bets.length?`<div class="grid3">${X.bets.map(c=>card(c)).join('')}</div>`:'<p class="mute">Aún no hay ninguna combinación perfil + diseño con 2 o más vídeos. Etiqueta los diseños en «Tus vídeos».</p>'}
+    <h3>Experimentos recomendados (combinaciones casi sin probar con más potencial)</h3>
+    ${X.exps.length?`<div class="grid3">${X.exps.map(c=>card(c, `<div class="mute" style="margin-top:4px">Tienes ${c.cell} vídeo${c.cell===1?'':'s'} con ${esc(c.p)} + ${esc(DISENOS[c.d])}: el resultado es incierto, pero podría estar entre ${fx(c.r.reach.pred-c.r.reach.err)} y ${fx(c.r.reach.pred+c.r.reach.err)} vistas. Publícalo para que el motor aprenda.</div>`)).join('')}</div>`:'<p class="mute">Ya has probado todas las combinaciones de perfil y diseño.</p>'}
+    <h3>Qué valor de cada variable da la mejor puntuación</h3>
+    <p class="mute">Para cada opción, la mejor puntuación que se puede conseguir con ella eligiendo bien el resto. La opción amarilla es la ganadora; si las barras casi no se diferencian, esa variable apenas importa en tu canal.</p>
+    <div class="grid3">${margHtml}</div>
+    <p class="mute">${(()=>{ const sp = Object.entries(X.marg).map(([k,a])=>[k,X.spread(a)]).sort((a,b)=>b[1]-a[1]);
+      return `Lo que más mueve la puntuación ahora mismo: <b style="color:var(--ink)">${sp.filter(x=>x[1]>=3).map(x=>`${x[0].toLowerCase()} (${x[1]} pts)`).join(', ') || 'nada destaca todavía'}</b>.` + (sp.filter(x=>x[1]<3).length ? ` Apenas influye: ${sp.filter(x=>x[1]<3).map(x=>x[0].toLowerCase()).join(', ')}. Con más vídeos etiquetados esto puede cambiar.` : ''); })()}</p>`;
+  buildReport();
+}
+$('xGo').addEventListener('click', runExplorer);
+$('xObj').addEventListener('change', runExplorer);
+$('xGaps').addEventListener('change', runExplorer);
+$('xOut').addEventListener('click', e => {
+  const b = e.target.closest('[data-use]'); if (!b) return;
+  const c = JSON.parse(b.dataset.use);
+  $('pT').value = c.t; $('pP').value = c.p; $('pDis').value = c.d; $('pD').value = c.u;
+  $('pred').scrollIntoView({behavior:'smooth'}); $('pGo').click();
+});
+
+// ================= COPIA DE SEGURIDAD =================
+$('bkExp').addEventListener('click', () => {
+  const data = {app:'elbrick-analytics', v:2, date:new Date().toISOString(), overrides, disenos, preds, comps, wHist, meta:+$('meta').value};
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  a.download = `elbrick-copia-${data.date.slice(0,10)}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  $('bkMsg').textContent = 'Copia descargada.';
+});
+$('bkImp').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'elbrick-analytics') throw new Error('no es una copia de El Brick Analytics');
+    const nD = Object.keys(d.disenos||{}).length;
+    if (!confirm(`¿Importar ${nD} diseños, ${Object.keys(d.overrides||{}).length} perfiles y ${(d.preds||[]).length} predicciones? Se combinan con lo que ya tienes (gana la copia si hay conflicto).`)) return;
+    overrides = {...overrides, ...(d.overrides||{})}; disenos = {...disenos, ...(d.disenos||{})};
+    const key = r => r.date+'|'+r.title; const have = new Set(preds.map(key));
+    preds = [...preds, ...(d.preds||[]).filter(r=>!have.has(key(r)))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,80);
+    (d.comps||[]).forEach(c => { if (!comps.some(x=>x.toLowerCase()===c.toLowerCase())) comps.push(c); });
+    if (!wHist.length && d.wHist) wHist = d.wHist;
+    ['overrides','disenos','preds','comps','wHist'].forEach(k => store.set(k, {overrides,disenos,preds,comps,wHist}[k]));
+    videos.forEach(v => { v.perfil = overrides[v.id] || guess(v.title); v.diseno = disenos[v.id] ?? ''; });
+    renderComps(); $('bkMsg').textContent = 'Copia importada.'; videos.length ? retrain() : render();
+  } catch(err){ $('bkMsg').textContent = 'No se pudo importar: ' + err.message; }
+  e.target.value = '';
+});
 
 // ================= VISTAS =================
 function render(){
@@ -731,6 +906,14 @@ function buildReport(){
     if (g.strong.length) L.push('MIS TEMAS FUERTES: ' + g.strong.map(s=>`${lbl(s.t)} ${fx(s.m)} (${s.n})`).join(' · '));
     L.push('FORMATO (sus éxitos vs mis Shorts): ' + g.fmtRows.map(r=>`${r.k} ${fmt(r.them,0)}% vs ${fmt(r.me,0)}%`).join(' · ') + ` · duración mediana ${fmt(g.durThem)}s vs ${fmt(g.durMe)}s`);
   }
+  if (lastX){
+    L.push('', `EXPLORADOR (maximizando ${$('xObj').selectedOptions[0].text.toLowerCase()}, ${lastX.n} combinaciones):`);
+    lastX.bets.slice(0,4).forEach(c => L.push(`- Apuesta: ${c.t.l} · ${HOOKS[c.hi].l} · ${c.p} · ${DISENOS[c.d]} · ${c.u}s → ${c.s} pts, ${fx(c.r.reach.pred)} vistas`));
+    lastX.exps.slice(0,3).forEach(c => L.push(`- Experimento: ${c.t.l} · ${HOOKS[c.hi].l} · ${c.p} · ${DISENOS[c.d]} · ${c.u}s → ${c.s} pts (solo ${c.cell} vídeos con esa combinación)`));
+    L.push('Mejor valor por variable (y cuánto mueve la puntuación): ' + Object.entries(lastX.marg).map(([k,a])=>`${k}: ${a[0].l} (${lastX.spread(a)} pts)`).join(' · '));
+  }
+  const V = validation();
+  if (V) L.push('', `VALIDACIÓN REAL (${V.n} predicciones publicadas): error medio en vistas ×${fmt(10**V.maeR,2)}, sesgo ${V.biasR>=0?'+':''}${fmt((10**V.biasR-1)*100,0)} %, acierta si supera la mediana el ${fmt(V.dir*100,0)} %${V.rho!=null?`, correlación de orden ${fmt(V.rho,2)}`:''}`);
   if (preds.length){
     L.push('', 'ÚLTIMAS PREDICCIONES (idea · perfil+diseño · puntuación · alcance · % visto):');
     preds.slice(0,8).forEach(r => L.push(`- ${r.title} · ${r.p??'?'}+D${r.d??'?'} · ${r.s??'?'} · ${fx(r.reach)} · ${r.pct!=null?Math.round(r.pct)+'%':'?'}`));

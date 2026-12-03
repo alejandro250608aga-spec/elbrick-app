@@ -11,6 +11,14 @@ Panel web (un único `index.html`, sin dependencias ni build) para analizar el c
 
   Además te dice **qué perfil y qué diseño (0–6) le van mejor**, cómo mejorar el título, qué duración conviene y cuánto rinde ese tema en la competencia.
 - **Cómo aprende**: compara la idea con tus Shorts parecidos. Para cada métrica ajusta por separado cuánto pesa cada dimensión (gancho del título, perfil, diseño, duración y tema), probando a predecir cada vídeo dejándolo fuera. También muestra cuánto acierta frente a "decir siempre tu media", para que sepas cuándo fiarte.
+- **Explorador de combinaciones**: evalúa miles de combinaciones de tema (los tuyos y los huecos de la competencia), gancho, perfil, diseño y duración para maximizar visualizaciones o suscriptores. Las separa en:
+  - **apuestas**: combinaciones que ya has probado;
+  - **experimentos**: combinaciones casi sin probar que podrían superarlas.
+
+  También indica qué variable mueve más la puntuación en tu canal.
+- **Validación real**: compara cada predicción guardada con el resultado del vídeo publicado: error, sesgo, acierto respecto a tu mediana y si ordena bien las ideas.
+- **Memoria y evolución**: el motor aprende cuánto peso dar a los vídeos recientes (por si tu público cambia) y guarda una foto diaria de sus pesos para ver cómo evoluciona.
+- **Copia de seguridad**: exporta e importa tus etiquetas, perfiles y predicciones en un archivo JSON.
 - **Perfil × diseño**: un mapa de calor con el rendimiento real de cada combinación de público y estilo visual.
 - **Competencia: qué hacen ellos que tú no**: temas que les funcionan y tú no has tocado, tus temas fuertes, diferencias de formato en los títulos, duración y ritmo de publicación.
 - **Tus vídeos**: asigna a cada vídeo su perfil y su diseño. El predictor se reentrena al momento.
