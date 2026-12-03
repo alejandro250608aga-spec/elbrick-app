@@ -4,26 +4,29 @@ Panel web (un único `index.html`, sin dependencias ni build) para analizar el c
 
 ## Qué hace
 
-- **Objetivo de suscriptores**: barra de progreso hacia la meta que elijas.
-- **Rendimiento por perfil**: suscriptores ganados por cada 1.000 vistas para cada tipo de contenido:
-  - **P0**: núcleo espacio
-  - **P1**: documental científico
-  - **P2**: gamer curioso
+- **Predictor de temas**: escribe varias ideas o variantes de título (una por línea) y las ordena con una puntuación de 0 a 100 (50 = un Short típico tuyo). Para cada idea estima:
+  - el **alcance**: vistas frente a la mediana de tus Shorts;
+  - el **% visto**;
+  - los **subs/1.000**.
 
-  El perfil se adivina a partir del título y puedes cambiarlo a mano en la tabla.
-- **Reglas de Studio**: compara los vídeos que cumplen cada regla (segunda persona, serie en partes, 30–58 s, sin #parati/#sigueme) con los que no la cumplen.
-- **Tus vídeos**: vistas, suscriptores, % visto, likes y duración de cada vídeo.
-- **Competencia**: detecta los vídeos de otros canales que tienen 3× o más vistas que la mediana de su canal.
-- **Predictor**: estima el % visto y los subs/1.000 de un vídeo nuevo a partir de tus vídeos más parecidos, y te dice qué cambio lo mejoraría.
-- **Informe para Claude**: genera un resumen listo para pegar en el chat y pedir los temas de la semana.
+  Además te dice **qué perfil y qué diseño (0–6) le van mejor**, cómo mejorar el título, qué duración conviene y cuánto rinde ese tema en la competencia.
+- **Cómo aprende**: compara la idea con tus Shorts parecidos. Para cada métrica ajusta por separado cuánto pesa cada dimensión (gancho del título, perfil, diseño, duración y tema), probando a predecir cada vídeo dejándolo fuera. También muestra cuánto acierta frente a "decir siempre tu media", para que sepas cuándo fiarte.
+- **Perfil × diseño**: un mapa de calor con el rendimiento real de cada combinación de público y estilo visual.
+- **Competencia: qué hacen ellos que tú no**: temas que les funcionan y tú no has tocado, tus temas fuertes, diferencias de formato en los títulos, duración y ritmo de publicación.
+- **Tus vídeos**: asigna a cada vídeo su perfil y su diseño. El predictor se reentrena al momento.
+- **Informe para Claude**: resumen listo para pegar, con datos por perfil y por diseño, la fiabilidad del predictor, los huecos frente a la competencia y tus últimas predicciones.
+
+Diseños: 0 Actual · 1 Cinemático · 2 Documental · 3 HUD gamer · 4 Kinético · 5 Blueprint · 6 Flat ilustrado.
 
 ## Uso
 
 1. Abre la página (GitHub Pages o el archivo `index.html` en local, servido por `http://`).
 2. Pulsa **Entrar con Google** y autoriza el acceso de solo lectura a YouTube y YouTube Analytics.
-3. Los datos de Analytics llegan con 2–3 días de retraso, así que los vídeos recientes aparecerán como «pendientes».
+3. En «Tus vídeos», asigna el diseño de cada Short (o marca todos los antiguos como «0 · Actual» de una vez).
+4. Pulsa «Revisar competencia» para que el predictor también use lo que funciona en tu nicho.
+5. Los datos de Analytics llegan con 2–3 días de retraso, y el alcance solo se mide en Shorts con al menos 7 días.
 
-Las preferencias (meta, perfiles cambiados a mano, competencia y predicciones) se guardan solo en tu navegador (`localStorage`).
+Las preferencias (meta, perfiles y diseños asignados, competencia y predicciones) se guardan solo en tu navegador (`localStorage`).
 
 ## Configuración
 

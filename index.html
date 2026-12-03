@@ -4,46 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>El Brick Analytics</title>
-<meta name="description" content="Panel de analítica para el canal de YouTube El Brick: suscriptores, rendimiento por perfil, competencia y predictor de vídeos.">
+<meta name="description" content="Panel de analítica para el canal de YouTube El Brick: predictor de Shorts por perfil y diseño, huecos frente a la competencia e informe para Claude.">
 <meta name="theme-color" content="#0b1530">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230b1530'/><text x='50' y='68' font-size='56' text-anchor='middle' font-family='Arial' font-weight='900' fill='%23ffd447'>B</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--bg:#0b1530;--card:#122047;--line:#22335f;--ink:#eef3ff;--mute:#9fb0d6;--cyan:#3fe0ff;--yel:#ffd447;--org:#ff8a3d;--red:#ff4b5c;--grn:#4cc785}
+:root{--bg:#0b1530;--card:#122047;--card2:#0e1a3c;--line:#22335f;--ink:#eef3ff;--mute:#9fb0d6;--cyan:#3fe0ff;--yel:#ffd447;--org:#ff8a3d;--red:#ff4b5c;--grn:#4cc785}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,sans-serif}
 header{padding:20px max(4vw,14px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 h1{margin:0;font-size:24px;font-weight:900}h1 span{color:var(--yel)}
 h2{font-size:18px;margin:0 0 12px;font-weight:900}
+h3{font-size:14px;margin:16px 0 8px;font-weight:900}
 main{padding:16px max(4vw,14px);display:grid;gap:16px;max-width:1240px;margin:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
 button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:11px 18px;cursor:pointer;background:var(--cyan);color:#06122b;min-height:44px}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
-input,select{font:inherit;font-size:16px;background:#0b1530;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
-.goal{height:22px;background:#0b1530;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+button.small{min-height:34px;padding:6px 12px;font-size:13px}
+button:disabled{opacity:.6;cursor:wait}
+input,select{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+td select{font-size:13px;padding:5px 6px}
+label{font-size:13px;color:var(--mute);font-weight:700}
+label>input,label>select,label>textarea{margin-top:4px;width:100%;color:var(--ink);font-weight:500}
+a{color:var(--cyan)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.goal{height:22px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
 .goal i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--yel))}
 .big{font-size:clamp(30px,6vw,46px);font-weight:900;line-height:1}
 .mute{color:var(--mute);font-size:13px}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.prof{border-radius:12px;padding:14px;background:#0e1a3c;border:1px solid var(--line)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.prof{border-radius:12px;padding:14px;background:var(--card2);border:1px solid var(--line)}
 .prof b{font-size:13px}.prof .big{font-size:30px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--mute);font-weight:700;white-space:nowrap}
-td.n{text-align:right;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
 .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin:1px}
-.ok{background:#173d2b;color:var(--grn)}.no{background:#3b1820;color:var(--red)}
-.alert{border-left:4px solid var(--org);padding:8px 12px;margin:8px 0;background:#0e1a3c;border-radius:8px}
+.ok{background:#173d2b;color:var(--grn)}.no{background:#3b1820;color:var(--red)}.neu{background:#1b2a52;color:var(--mute)}
+.alert{border-left:4px solid var(--org);padding:8px 12px;margin:8px 0;background:var(--card2);border-radius:8px}
 #status{font-size:13px;color:var(--mute)}
-textarea{width:100%;min-height:160px;font:13px/1.4 monospace;background:#0b1530;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{width:100%;font:13px/1.4 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+#report{min-height:160px}
+#pT{min-height:96px;font:15px/1.5 Montserrat,system-ui,sans-serif}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
-button:disabled{opacity:.6;cursor:wait}
-a{color:var(--cyan)}
-@media(max-width:600px){h1{font-size:20px}th:nth-child(n+7),td:nth-child(n+7){display:none}}
+.score{display:inline-block;min-width:44px;text-align:center;font-weight:900;border-radius:8px;padding:2px 6px}
+.heat td{text-align:center;font-weight:700;border:1px solid var(--line)}
+.heat td.lbl,.heat th{text-align:left}
+.heat .nod{color:var(--mute);font-weight:500;opacity:.55}
+.bar{height:8px;background:var(--bg);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cyan)}
+details{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:700}
+.pos{color:var(--grn)}.negc{color:var(--red)}
+@media(max-width:600px){h1{font-size:20px}.vt th:nth-child(n+8),.vt td:nth-child(n+8){display:none}}
 </style>
 </head>
 <body>
@@ -59,10 +76,45 @@ a{color:var(--cyan)}
     <p class="mute" id="faltan"></p>
   </section>
 
+  <section class="card" id="pred">
+    <h2>Predictor de temas</h2>
+    <p class="mute">Escribe una o varias ideas, una por línea: variantes de título o temas distintos. Cada idea se compara con tus Shorts ya publicados (tema, gancho, perfil de público, diseño y duración) y con lo que está funcionando en tu competencia. Para cada idea te dice qué perfil y qué diseño le van mejor.</p>
+    <label>Ideas o títulos (uno por línea)<textarea id="pT" placeholder="¿Qué te pasaría si cayeras en Júpiter?&#10;Nunca tocarías el suelo de Júpiter&#10;El planeta donde llueven diamantes"></textarea></label>
+    <div class="grid4" style="margin-top:10px">
+      <label>Duración (s)<input id="pD" type="number" value="45" min="5" max="180"></label>
+      <label>Perfil<select id="pP"><option value="auto">Automático (por el título)</option><option value="P0">P0 Núcleo espacio</option><option value="P1">P1 Documental científico</option><option value="P2">P2 Gamer curioso</option></select></label>
+      <label>Diseño<select id="pDis"><option value="all">Probar los 7 y elegir el mejor</option></select></label>
+      <label>Objetivo<select id="pObj"><option value="eq">Equilibrado</option><option value="reach">Alcance (vistas en el feed)</option><option value="pct">Retención (% visto)</option><option value="spk">Suscriptores</option></select></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="pGo">Predecir</button><span class="mute" id="pHint"></span></div>
+    <div id="pOut"></div>
+    <details id="pModelBox"><summary>Qué ha aprendido el predictor de tu canal y cuánto acierta</summary><div id="pModel"><p class="mute">Entra con Google para entrenarlo con tus vídeos.</p></div></details>
+    <h3>Predicciones guardadas</h3>
+    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Idea</th><th>Perfil · diseño</th><th class="n">Punt.</th><th class="n">Alcance pred.</th><th class="n">% visto pred.</th><th class="n">Subs/1.000 pred.</th><th>Real</th></tr></thead><tbody id="pHist"></tbody></table></div>
+    <div class="row" style="margin-top:8px"><button class="sec small" id="pClear">Borrar historial</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Qué combinación funciona: perfil × diseño</h2>
+    <div class="row" style="margin-bottom:10px"><label for="mxMetric">Métrica</label><select id="mxMetric"><option value="reach">Alcance (× tu mediana de vistas)</option><option value="pct">% visto</option><option value="spk">Subs/1.000</option></select>
+      <button class="sec small" id="bulkD">Marcar los vídeos sin diseño como «0 · Actual»</button></div>
+    <div class="scroll" id="matrix"><p class="mute">Entra con Google y asigna un diseño a cada vídeo en la tabla «Tus vídeos».</p></div>
+    <p class="mute">Verde = mejor que tu media; rojo = peor. Las celdas grises tienen menos de 2 vídeos: no saques conclusiones de ellas todavía. Cuantos más vídeos etiquetes con su diseño, mejor elegirá el predictor.</p>
+  </section>
+
   <section class="card">
     <h2>Rendimiento por perfil</h2>
     <div class="grid3" id="perfiles"><p class="mute">Entra con Google para cargar tus vídeos.</p></div>
     <p class="mute">Subs/1.000 = suscriptores ganados por cada 1.000 vistas. Perfiles: P0 Núcleo espacio · P1 Documental científico · P2 Gamer curioso. Puedes cambiar el perfil de cada vídeo en la tabla.</p>
+  </section>
+
+  <section class="card">
+    <h2>Competencia: qué hacen ellos que tú no</h2>
+    <div class="row"><input id="newComp" placeholder="@handle o URL del canal" aria-label="Canal de la competencia"><button class="sec" id="addComp">Añadir</button></div>
+    <p class="mute" id="compList"></p>
+    <div class="row"><button id="scan">Revisar competencia</button><span class="mute" id="compDate"></span></div>
+    <div id="gaps"></div>
+    <details><summary>Vídeos de la competencia por encima de 3× su mediana</summary><div id="alertas"><p class="mute">Aún no has revisado la competencia.</p></div></details>
   </section>
 
   <section class="card">
@@ -72,35 +124,13 @@ a{color:var(--cyan)}
 
   <section class="card">
     <h2>Tus vídeos</h2>
-    <div class="scroll"><table><thead><tr><th>Vídeo</th><th>Perfil</th><th>Vistas</th><th>Subs</th><th>Subs/1.000</th><th>% visto</th><th>Likes</th><th>Duración</th><th>Reglas</th></tr></thead><tbody id="videos"></tbody></table></div>
-  </section>
-
-  <section class="card">
-    <h2>Competencia</h2>
-    <div class="row"><input id="newComp" placeholder="@handle del canal" aria-label="Handle del canal de la competencia"><button class="sec" id="addComp">Añadir</button></div>
-    <p class="mute" id="compList"></p>
-    <button id="scan">Revisar competencia</button>
-    <div id="alertas"></div>
-  </section>
-
-  <section class="card" id="pred">
-    <h2>Predictor (aprende de tus vídeos)</h2>
-    <p class="mute">Compara un vídeo que vas a publicar con tus vídeos que ya tienen datos y pondera más los parecidos. Con pocos vídeos es orientativo; acierta más cuantos más publiques.</p>
-    <div class="grid3">
-      <label>Título<br><input id="pT" style="width:100%" placeholder="¿Qué te pasaría si cayeras en un agujero negro?"></label>
-      <label>Duración (s)<br><input id="pD" type="number" value="50" style="width:100%"></label>
-      <label>Perfil<br><select id="pP" style="width:100%"><option value="P0">P0 Núcleo espacio</option><option value="P1">P1 Documental</option><option value="P2">P2 Gamer</option></select></label>
-    </div>
-    <div class="row" style="margin:12px 0" id="pChecks"></div>
-    <div class="row"><button id="pGo">Predecir</button><button class="sec" id="pAuto">Rellenar casillas desde el título</button></div>
-    <div id="pOut"></div>
-    <h2 style="margin-top:18px;font-size:15px">Predicciones guardadas</h2>
-    <div class="scroll"><table><thead><tr><th>Fecha</th><th>Título</th><th>% visto pred.</th><th>Subs/1.000 pred.</th><th>Real</th></tr></thead><tbody id="pHist"></tbody></table></div>
+    <p class="mute">Asigna a cada vídeo su <b>diseño</b> (0–6) y revisa su perfil: es lo que el predictor usa para aprender qué estilo le va a cada público. Alcance = vistas del vídeo frente a la mediana de tus Shorts (1,0× = un vídeo típico tuyo).</p>
+    <div class="scroll"><table class="vt"><thead><tr><th>Vídeo</th><th>Perfil</th><th>Diseño</th><th class="n">Vistas</th><th class="n">Alcance</th><th class="n">Subs</th><th class="n">Subs/1.000</th><th class="n">% visto</th><th class="n">Likes</th><th class="n">Compart.</th><th class="n">Duración</th><th>Reglas</th></tr></thead><tbody id="videos"></tbody></table></div>
   </section>
 
   <section class="card">
     <h2>Informe para Claude</h2>
-    <p class="mute">Pulsa «Copiar informe» y pégalo en el chat de Claude: te devolverá los 3 temas de la semana con perfil, formato, gancho y CTA.</p>
+    <p class="mute">Pulsa «Copiar informe» y pégalo en el chat de Claude. Incluye tus datos por perfil y por diseño, la fiabilidad del predictor, los huecos frente a la competencia y tus últimas predicciones.</p>
     <div class="row"><button id="copy">Copiar informe</button><span id="copied" class="mute"></span></div>
     <textarea id="report" readonly aria-label="Informe"></textarea>
   </section>
@@ -112,28 +142,40 @@ const CLIENT_ID = '844853833159-77rlvd26deekt7e4i87emshto1t2nmrq.apps.googleuser
 const API_KEY = 'AIzaSyAZy4flM06vUybeOt3n8rzS5mBLuFr_u-k';
 const SCOPES = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
 const PERFILES = {P0:'P0 Núcleo espacio',P1:'P1 Documental científico',P2:'P2 Gamer curioso',MX:'Mixto'};
+const DISENOS = {'0':'0 · Actual','1':'1 · Cinemático','2':'2 · Documental','3':'3 · HUD gamer','4':'4 · Kinético','5':'5 · Blueprint','6':'6 · Flat ilustrado'};
+const SHORT_MAX = 180;   // segundos: lo que cuenta como Short
+const MIN_AGE = 7;       // días: antes de esto las vistas aún no se han asentado
 const KW = {
   P2:['júpiter','jupiter','ranking','top','misterio','qué harías','que harias','terror','récord','record','cuánto cuesta','dinero','juego','minecraft'],
   P1:['cerebro','einstein','relatividad','gps','adn','arn','maxwell','cuántic','cuantic','luz','gravedad','tiempo','memoria','neur','átomo','física','fisica','química'],
   P0:['nasa','nave','sonda','luna','marte','saturno','venus','sol','voyager','cassini','estrella','galaxia','planeta','espacio','universo','órbita','cohete','iss','superluna','eclipse']
 };
+// Palabra completa si es corta (≤4 letras), prefijo si es larga ('cuántic' → 'cuántica')
+const KWRX = Object.fromEntries(Object.entries(KW).map(([p,ws]) => [p, new RegExp('(?<![\\p{L}\\d])(' + ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + (w.length<=4 ? '(?![\\p{L}\\d])' : '')).join('|') + ')', 'u')]));
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let token = null, videos = [], subsNow = 0, alerts = [];
+const mean = a => a.length ? a.reduce((s,x)=>s+x,0)/a.length : null;
+const median = a => { if (!a.length) return null; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+
+let token = null, videos = [], subsNow = 0, alerts = [], model = null, baseLog = 0, lastRun = [];
 let overrides = store.get('overrides', {});
+let disenos = store.get('disenos', {});
 let comps = store.get('comps', ['@ALMARGENLAB1','@UniversoSideral']);
+let compData = store.get('compData', null);       // última revisión de la competencia
+let preds = store.get('preds', []);
 $('meta').value = store.get('meta', 100);
+$('pDis').innerHTML += Object.entries(DISENOS).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
 
 function status(t){ $('status').textContent = t; }
 function fmt(n,d=0){ return (n==null||isNaN(n)) ? '–' : Number(n).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d}); }
+const fx = l => l==null ? '–' : fmt(10**l, 10**l < 10 ? 1 : 0) + '×';     // log10(ratio) → "1,4×"
 function isoDur(s){ const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||''); return m ? (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0) : 0; }
-// Palabra completa si es corta (≤4 letras), prefijo si es larga ('cuántic' → 'cuántica')
-const KWRX = Object.fromEntries(Object.entries(KW).map(([p,ws]) => [p, new RegExp('(?<![\\p{L}\\d])(' + ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + (w.length<=4 ? '(?![\\p{L}\\d])' : '')).join('|') + ')', 'u')]));
+const ageDays = d => (Date.now() - Date.parse(d)) / 864e5;
 function guess(title){
   const t = title.toLowerCase();
   for (const p of ['P2','P1','P0']) if (KWRX[p].test(t)) return p;
-  if (/\bESA\b/.test(title)) return 'P0';
   return 'P0';
 }
 function flags(v){
@@ -146,6 +188,22 @@ function flags(v){
   };
 }
 
+// ---------- Texto: temas de un título ----------
+const deacc = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'');
+const STOP = new Set(deacc(`para como pero porque cuando donde desde hasta sobre entre este esta estos estas esto aqui alli solo todo todos toda todas tiene tienen tenia sera seria puede pueden podria hace hacer hizo mas menos muy cual cuales quien quienes cuanto cuantos cuanta nadie nada algo alguien otro otra otros otras porque ellos ellas nosotros vosotros usted ustedes tuyo suyo mismo misma cada tras ante bajo segun durante mientras entonces tambien ademas aunque luego ahora antes despues siempre nunca jamas aqui donde dentro fuera encima debajo cerca lejos parte part shorts short video videos viral parati fyp sigueme subscribe suscribete ciencia science datos curiosidades manana hoy ayer cosas cosa gente veces verdad realmente increible curiosidad sabias pasaria pasa paso pasar would what this that with from your have`).split(/\s+/));
+const LABEL = {};      // raíz → palabra legible
+function toks(title){
+  const out = new Set();
+  for (const w of title.toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    const d = deacc(w);
+    if (d.length < 4 || STOP.has(d) || /^\d+$/.test(d)) continue;
+    const k = d.slice(0,6); out.add(k); if (!LABEL[k] || w.length < LABEL[k].length) LABEL[k] = w;
+  }
+  return [...out];
+}
+function jac(a,b){ if (!a.length || !b.length) return 0; const B = new Set(b); let i=0; for (const x of a) if (B.has(x)) i++; return i/(a.length+b.length-i); }
+
+// ---------- API ----------
 async function api(url, auth=true){
   const r = await fetch(url, auth && token ? {headers:{Authorization:'Bearer '+token}} : {});
   let j;
@@ -177,40 +235,309 @@ async function loadMine(){
   let ids = [], page = '';
   do {
     const pl = await api(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${uploads}${page?'&pageToken='+page:''}`);
-    ids.push(...pl.items.map(i => i.contentDetails.videoId)); page = pl.nextPageToken;
+    ids.push(...(pl.items||[]).map(i => i.contentDetails.videoId)); page = pl.nextPageToken;
   } while (page && ids.length < 200);
   const meta = {};
   for (let i=0;i<ids.length;i+=50){
     const vv = await api('https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id='+ids.slice(i,i+50).join(','));
-    vv.items.forEach(v => meta[v.id] = {id:v.id, title:v.snippet.title, desc:v.snippet.description, date:v.snippet.publishedAt.slice(0,10), dur:isoDur(v.contentDetails.duration), views:+v.statistics.viewCount||0, likes:+v.statistics.likeCount||0});
+    vv.items.forEach(v => meta[v.id] = {id:v.id, title:v.snippet.title, desc:v.snippet.description, date:v.snippet.publishedAt.slice(0,10), dur:isoDur(v.contentDetails.duration), views:+v.statistics.viewCount||0, likes:+v.statistics.likeCount||0, comments:+v.statistics.commentCount||0});
   }
   status('Cargando Analytics…');
   const start = '2020-01-01', end = new Date().toISOString().slice(0,10);
-  const an = await api(`https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${start}&endDate=${end}&metrics=views,likes,subscribersGained,averageViewPercentage&dimensions=video&sort=-views&maxResults=200`);
-  (an.rows||[]).forEach(r => { const m = meta[r[0]]; if (m){ m.aViews=r[1]; m.aLikes=r[2]; m.subs=r[3]; m.pct=r[4]; } });
+  const url = m => `https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${start}&endDate=${end}&metrics=${m}&dimensions=video&sort=-views&maxResults=200`;
+  let an, ext = true;
+  try { an = await api(url('views,likes,subscribersGained,averageViewPercentage,shares,averageViewDuration')); }
+  catch(e){ ext = false; an = await api(url('views,likes,subscribersGained,averageViewPercentage')); }
+  (an.rows||[]).forEach(r => { const m = meta[r[0]]; if (m){ m.aViews=r[1]; m.aLikes=r[2]; m.subs=r[3]; m.pct=r[4]; if (ext){ m.shares=r[5]; m.avd=r[6]; } } });
   videos = Object.values(meta).sort((a,b)=>b.date.localeCompare(a.date));
-  videos.forEach(v => { v.perfil = overrides[v.id] || guess(v.title); v.f = flags(v); });
+  videos.forEach(v => { v.perfil = overrides[v.id] || guess(v.title); v.diseno = disenos[v.id] ?? ''; v.f = flags(v); v.tk = toks(v.title); v.age = ageDays(v.date); });
+  derive();
   status(`Conectado · ${videos.length} vídeos · Analytics con 2–3 días de retraso`);
-  render();
+  retrain();
+}
+
+// alcance = log10(vistas) − log10(mediana de vistas de tus Shorts con ≥7 días)
+function derive(){
+  const sh = videos.filter(v => v.dur<=SHORT_MAX && v.age>=MIN_AGE);
+  baseLog = median(sh.map(v => Math.log10(v.views+1))) ?? 0;
+  videos.forEach(v => {
+    v.reach = Math.log10(v.views+1) - baseLog;
+    const vw = v.aViews ?? v.views;
+    v.spk = (v.subs!=null && vw) ? v.subs/vw*1000 : null;
+  });
 }
 
 function agg(all){
   const list = all.filter(v => v.subs != null);   // solo vídeos que ya tienen datos de Analytics
-  const pend = all.length - list.length;
-  const r = agg2(list); r.n = all.length; r.pend = pend; return r;
+  const r = agg2(list); r.n = all.length; r.pend = all.length - list.length; return r;
 }
 function agg2(list){
   const views = list.reduce((s,v)=>s+(v.aViews??v.views),0), subs = list.reduce((s,v)=>s+(v.subs||0),0), likes = list.reduce((s,v)=>s+(v.aLikes??v.likes),0);
   const pcts = list.filter(v=>v.pct!=null);
   return {n:list.length, views, subs, spk: views? subs/views*1000 : null, lpv: views? likes/views : null, pct: pcts.length? pcts.reduce((s,v)=>s+v.pct,0)/pcts.length : null};
 }
+function cellStats(list){
+  const sh = list.filter(v=>v.dur<=SHORT_MAX), old = sh.filter(v=>v.age>=MIN_AGE), a = agg2(sh.filter(v=>v.subs!=null));
+  return {n:sh.length, nOld:old.length, reach: old.length ? mean(old.map(v=>v.reach)) : null, pct:a.pct, spk:a.spk};
+}
 
+// ================= MOTOR DEL PREDICTOR =================
+// Vecinos ponderados (kernel) sobre tus Shorts. La importancia de cada dimensión
+// se aprende minimizando el error "dejando uno fuera" (leave-one-out) en tus propios datos,
+// y la predicción se encoge hacia tu media cuando no hay vídeos parecidos.
+const BIN = [['segunda','Segunda persona («tú»)'],['serie','Serie / Parte N'],['cliff','Pregunta o cliffhanger'],['peligro','Peligro / catástrofe'],['cielo','Algo que ves en el cielo'],['numero','Cifra en el título'],['superl','Superlativo / récord']];
+const DIMS = [...BIN.map(([k,l])=>({k,l})), {k:'perfil',l:'Perfil de público'}, {k:'diseno',l:'Diseño visual'}, {k:'dur',l:'Duración'}, {k:'topic',l:'Tema (palabras del título)'}];
+const TG = {
+  reach:{l:'Alcance', ok:v=>v.age>=MIN_AGE},
+  pct:{l:'% visto', ok:v=>v.pct!=null && (v.aViews??v.views)>=50},
+  spk:{l:'Subs/1.000', ok:v=>v.spk!=null && (v.aViews??v.views)>=50}
+};
+const LAMBDA = 0.6;   // cuánto "pesa" tu media cuando hay pocos vídeos parecidos
+
+function featsFromTitle(title){
+  const raw = title.replace(/#\S+/g,' '), t = ' '+raw.toLowerCase()+' ';
+  return {
+    segunda: /(^|[^a-záéíóúñ])(tú|tu|te|tienes|tus|ti|eres|estás|has|ves|sientes|cayeras|pesarías|harías|podrías|vivirías|sobrevivirías|tocarías|flotarías)(?=[^a-záéíóúñ]|$)/.test(t),
+    serie: /parte\s*\d|part\s*\d|\(\d\/\d\)/.test(t),
+    cliff: /\?|\.\.\.|…/.test(t),
+    peligro: /caer|cayeras|morir|morirá|destru|aplast|explot|asesin|fin del|muerte|choque|impact|agujero negro|quemar|congel|presión|letal|mortal|peligro|tormenta|apocal|extinci/.test(t),
+    cielo: /luna|\bsol\b|eclipse|aurora|superluna|estrella polar|meteor|lluvia de estrellas|planeta visible|cielo|cometa/.test(t),
+    numero: /\d/.test(raw) || /(^|\s)(mil|millones|billones|cien|doble|triple)(\s|$)/.test(t),
+    superl: /más grande|más pequeñ|más rápid|más lent|más calient|más frí|más extrañ|más rar|más peligros|mayor|menor|récord|record|el peor|el mejor|únic|imposible/.test(t)
+  };
+}
+const itemOf = (title, dur, perfil, diseno) => ({f:featsFromTitle(title), dur, perfil, diseno:String(diseno??''), tk:toks(title)});
+function comp(a,b){
+  return [
+    ...BIN.map(([k]) => a.f[k]!==b.f[k] ? 1 : 0),
+    a.perfil!==b.perfil ? 1 : 0,
+    (a.diseno===''||b.diseno==='') ? 0.5 : a.diseno===b.diseno ? 0 : 1,
+    Math.min(2, Math.abs(a.dur-b.dur)/20)**2,
+    1 - jac(a.tk, b.tk)
+  ];
+}
+const dot = (W,c) => { let d=0; for (let m=0;m<c.length;m++) d+=W[m]*c[m]; return d; };
+
+function trainModel(){
+  const data = videos.filter(v=>v.dur<=SHORT_MAX).slice(0,150).map(v=>({v, it:itemOf(v.title, v.dur, v.perfil, v.diseno)}));
+  const n = data.length;
+  const C = data.map((a,i)=>data.map((b,j)=> i===j ? null : comp(a.it,b.it)));
+  const sets = {}, stats = {};
+  for (const k in TG){
+    const idx = data.map((d,i)=>TG[k].ok(d.v)?i:-1).filter(i=>i>=0), ys = idx.map(i=>data[i].v[k]);
+    const mu = mean(ys) ?? 0, sd = Math.sqrt(mean(ys.map(y=>(y-mu)**2)) ?? 0) || (k==='reach'?0.3:k==='pct'?15:1);
+    sets[k] = idx; stats[k] = {mu, sd, n:idx.length};
+  }
+  const loo = (k, W, H) => {
+    const idx = sets[k]; if (idx.length < 4) return null;
+    const sum = idx.reduce((s,i)=>s+data[i].v[k],0);
+    let se=0, ae=0, ab=0;
+    for (const i of idx){
+      const y = data[i].v[k], muI = (sum-y)/(idx.length-1);
+      let sw=0, swy=0;
+      for (const j of idx){ if (j===i) continue; const w = Math.exp(-dot(W,C[i][j])/H); sw+=w; swy+=w*data[j].v[k]; }
+      const p = (swy+LAMBDA*muI)/(sw+LAMBDA);
+      se += (p-y)**2; ae += Math.abs(p-y); ab += Math.abs(muI-y);
+    }
+    const m = idx.length;
+    return {nmse: se/m/stats[k].sd**2, mae: ae/m, maeBase: ab/m, rmse: Math.sqrt(se/m), n:m};
+  };
+  // Cada métrica aprende sus propios pesos: el diseño puede decidir el alcance sin influir en el % visto
+  const W = {}, H = {}, evals = {}, learned = {};
+  for (const k in TG){
+    let w = DIMS.map(()=>1), h = 2;
+    learned[k] = stats[k].n >= 8;
+    if (learned[k]){
+      const obj = (w,h) => loo(k,w,h).nmse;
+      let best = obj(w,h);
+      for (let pass=0; pass<2; pass++){
+        for (const hh of [0.5,1,2,4,8]) { const e = obj(w,hh); if (e < best-1e-4){ best=e; h=hh; } }
+        for (let m=0; m<w.length; m++) for (const val of [0,0.25,0.5,1,2,4]) {
+          if (val===w[m]) continue;
+          const w2 = [...w]; w2[m] = val; const e = obj(w2,h);
+          if (e < best*0.99){ best=e; w=w2; }      // solo cambia si mejora al menos un 1 %
+        }
+      }
+    }
+    W[k] = w; H[k] = h; evals[k] = loo(k,w,h);
+  }
+  const nTrain = Math.max(0, ...Object.values(stats).map(s=>s.n));
+  return {data, sets, stats, W, H, evals, learned, nTrain};
+}
+
+function predictOne(it, k){
+  const M = model, idx = M.sets[k], st = M.stats[k];
+  if (!idx.length) return null;
+  let sw=0, swy=0; const ws = [];
+  for (const i of idx){ const d = M.data[i], w = Math.exp(-dot(M.W[k], comp(it,d.it))/M.H[k]); sw+=w; swy+=w*d.v[k]; ws.push([w,d]); }
+  const pred = (swy+LAMBDA*st.mu)/(sw+LAMBDA);
+  const err = M.evals[k]?.rmse ?? st.sd;
+  return {pred, err, sw, near: ws.sort((a,b)=>b[0]-a[0]).slice(0,3).map(([w,d])=>({w,v:d.v}))};
+}
+function runPred(title, dur, perfil, diseno){
+  const it = itemOf(title, dur, perfil, diseno);
+  return {it, reach:predictOne(it,'reach'), pct:predictOne(it,'pct'), spk:predictOne(it,'spk')};
+}
+function demand(tk){
+  if (!compData?.videos?.length || !tk.length) return null;
+  const m = compData.videos.filter(c=>c.dur<=SHORT_MAX).map(c=>({c, s:jac(tk,c.tk)})).filter(x=>x.s>=0.15).sort((a,b)=>b.s-a.s);
+  if (!m.length) return {n:0};
+  const sw = m.reduce((s,x)=>s+x.s,0), lr = m.reduce((s,x)=>s+x.s*Math.log10(Math.max(x.c.ratio,0.05)),0)/sw;
+  return {n:m.length, lr, near:m.slice(0,3).map(x=>x.c)};
+}
+function zOf(k, p){ if (!p) return 0; const st = model.stats[k]; return st.n ? (p.pred-st.mu)/st.sd : 0; }
+function score(r, obj, dem){
+  const z = {reach:zOf('reach',r.reach), pct:zOf('pct',r.pct), spk:zOf('spk',r.spk)};
+  let s = obj==='eq' ? 0.5*z.reach + 0.25*z.pct + 0.25*z.spk : z[obj];
+  if (dem && dem.n>=2 && obj!=='pct') s += 0.3*clamp(dem.lr/0.3, -2, 2);   // señal de mercado
+  return Math.round(clamp(50+18*s, 0, 100));
+}
+const scoreCls = s => s>=60 ? 'ok' : s<=40 ? 'no' : 'neu';
+function confOf(r){ const sw = r.reach?.sw ?? 0; return sw>=2 ? 'media' : sw>=0.7 ? 'baja' : 'muy baja'; }
+function designCounts(){ const c = {}; model.sets.reach.forEach(i=>{ const d=model.data[i].v.diseno; c[d]=(c[d]||0)+1; }); return c; }
+
+function retrain(){
+  const t0 = performance.now();
+  model = videos.length ? trainModel() : null;
+  if (model) model.ms = performance.now()-t0;
+  render();
+}
+
+function renderModel(){
+  const el = $('pModel');
+  if (!model){ el.innerHTML = '<p class="mute">Entra con Google para entrenarlo con tus vídeos.</p>'; $('pHint').textContent=''; return; }
+  const M = model;
+  $('pHint').textContent = `Entrenado con ${M.stats.reach.n} Shorts (${M.stats.pct.n} con datos de Analytics).`;
+  const ev = Object.entries(TG).map(([k,t])=>{
+    const e = M.evals[k]; if (!e) return `<tr><td>${t.l}</td><td colspan="3" class="mute">Faltan vídeos (mínimo 4)</td></tr>`;
+    const imp = e.maeBase ? (1 - e.mae/e.maeBase)*100 : 0;
+    const show = k==='reach' ? x=>'×'+fmt(10**x,2) : k==='pct' ? x=>fmt(x,1)+' pts' : x=>fmt(x,2);
+    return `<tr><td>${t.l}</td><td class="n">${show(e.mae)}</td><td class="n">${show(e.maeBase)}</td><td class="n"><b class="${imp>=0?'pos':'negc'}">${imp>=0?'+':''}${fmt(imp,0)} %</b></td></tr>`;
+  }).join('');
+  const ks = Object.keys(TG), maxW = Math.max(0.01, ...ks.flatMap(k=>M.W[k]));
+  const effects = effectRows($('pObj').value);
+  const wCell = (k,m) => `<td><div class="bar"><i style="width:${M.W[k][m]/maxW*100}%"></i></div><span class="mute">${M.W[k][m]===0?'no influye':fmt(M.W[k][m],2)}</span></td>`;
+  el.innerHTML = `<h3>¿Cuánto acierta? (prueba dejando cada vídeo fuera y prediciéndolo)</h3>
+    <div class="scroll"><table><thead><tr><th>Métrica</th><th class="n">Error medio del predictor</th><th class="n">Error si dijera siempre tu media</th><th class="n">Mejora</th></tr></thead><tbody>${ev}</tbody></table></div>
+    <p class="mute">Si la mejora es negativa o cercana a 0, el predictor aún no sabe más que tu media para esa métrica: publica más y etiqueta los diseños. ${ks.every(k=>M.learned[k])?'':'Con menos de 8 vídeos en una métrica no ajusta sus pesos y usa unos por defecto.'}</p>
+    <h3>Qué pesa en cada métrica de tu canal</h3>
+    <div class="scroll"><table><thead><tr><th>Dimensión</th>${ks.map(k=>`<th style="width:15%">${TG[k].l}</th>`).join('')}<th>Efecto en tus datos (${esc($('pObj').selectedOptions[0].text)})</th></tr></thead><tbody>
+    ${DIMS.map((d,m)=>`<tr><td>${esc(d.l)}</td>${ks.map(k=>wCell(k,m)).join('')}<td>${effects[d.k]||'<span class="mute">–</span>'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="mute">Peso alto = esa dimensión separa bien los vídeos que funcionan de los que no. El efecto compara la media de los vídeos que la tienen con los que no; con menos de 3 vídeos por grupo no se muestra.</p>`;
+}
+function effectRows(obj){
+  const k = obj==='eq' ? 'reach' : obj, idx = model.sets[k], vs = idx.map(i=>model.data[i].v);
+  const show = d => k==='reach' ? `${d>=0?'+':''}${fmt((10**d-1)*100,0)} % vistas` : k==='pct' ? `${d>=0?'+':''}${fmt(d,1)} pts` : `${d>=0?'+':''}${fmt(d,2)} subs/1.000`;
+  const cls = d => d>=0 ? 'pos' : 'negc';
+  const out = {};
+  BIN.forEach(([b])=>{
+    const y = vs.filter(v=>featsFromTitle(v.title)[b]).map(v=>v[k]), n = vs.filter(v=>!featsFromTitle(v.title)[b]).map(v=>v[k]);
+    if (y.length>=3 && n.length>=3){ const d = mean(y)-mean(n); out[b] = `<b class="${cls(d)}">${show(d)}</b> <span class="mute">(${y.length} con · ${n.length} sin)</span>`; }
+  });
+  const bestOf = (keyFn, label) => {
+    const g = {}; vs.forEach(v=>{ const key=keyFn(v); if (key==null) return; (g[key] ??= []).push(v[k]); });
+    const all = mean(vs.map(v=>v[k]));
+    const r = Object.entries(g).filter(([,a])=>a.length>=3).map(([key,a])=>({key, d:mean(a)-all, n:a.length})).sort((a,b)=>b.d-a.d);
+    return r.length>=2 ? `Mejor: <b class="pos">${esc(label(r[0].key))}</b> (${show(r[0].d)}, ${r[0].n} vídeos) · Peor: <b class="negc">${esc(label(r.at(-1).key))}</b> (${show(r.at(-1).d)})` : null;
+  };
+  out.perfil = bestOf(v=>v.perfil, x=>PERFILES[x]);
+  out.diseno = bestOf(v=>v.diseno===''?null:v.diseno, x=>DISENOS[x]);
+  out.dur = bestOf(v=>v.dur<=20?'≤20 s':v.dur<=35?'21–35 s':v.dur<=50?'36–50 s':v.dur<=60?'51–60 s':'>60 s', x=>x);
+  return out;
+}
+
+$('pGo').addEventListener('click', ()=>{
+  if (!model || model.stats.reach.n < 3){ $('pOut').innerHTML = '<p class="mute">Entra con Google y espera a tener al menos 3 Shorts con más de una semana.</p>'; return; }
+  const ideas = [...new Set($('pT').value.split('\n').map(s=>s.trim()).filter(Boolean))].slice(0,12);
+  if (!ideas.length){ $('pOut').innerHTML = '<p class="mute">Escribe al menos una idea.</p>'; return; }
+  const dur = clamp(+$('pD').value||45, 5, 180), pSel = $('pP').value, dSel = $('pDis').value, obj = $('pObj').value;
+  const dc = designCounts();
+  lastRun = ideas.map(title=>{
+    const perfil = pSel==='auto' ? guess(title) : pSel, tk = toks(title), dem = demand(tk);
+    const combos = [];
+    for (const p of ['P0','P1','P2']) for (const d of Object.keys(DISENOS)) { const r = runPred(title,dur,p,d); combos.push({p,d,r,s:score(r,obj,dem),data:dc[d]||0}); }
+    let main;
+    if (dSel==='all'){
+      const mine = combos.filter(c=>c.p===perfil), withData = mine.filter(c=>c.data>0);
+      main = (withData.length ? withData : mine).sort((a,b)=>b.s-a.s)[0];
+    } else { const r = runPred(title,dur,perfil,dSel); main = {p:perfil, d:dSel, r, s:score(r,obj,dem), data:dc[dSel]||0}; }
+    // sensibilidad: qué pasa si el título tuviera / no tuviera cada rasgo, y otras duraciones
+    const sens = BIN.map(([k,l])=>{ const it = {...main.r.it, f:{...main.r.it.f, [k]:!main.r.it.f[k]}};
+      const r = {reach:predictOne(it,'reach'), pct:predictOne(it,'pct'), spk:predictOne(it,'spk')};
+      return {k, l, on:main.r.it.f[k], ds: score(r,obj,dem)-main.s, r}; }).sort((a,b)=>Math.abs(b.ds)-Math.abs(a.ds));
+    const durs = [15,25,35,45,55,75].map(d=>({d, s:score(runPred(title,d,main.p,main.d),obj,dem)})).sort((a,b)=>b.s-a.s);
+    return {title, perfil, dem, combos, main, sens, durs, conf:confOf(main.r)};
+  }).sort((a,b)=>b.main.s-a.main.s);
+  renderRun(obj);
+  const today = new Date().toISOString().slice(0,10);
+  lastRun.forEach(x => {
+    preds = preds.filter(r => !(r.date===today && r.title===x.title));
+    preds.unshift({date:today, title:x.title, p:x.main.p, d:x.main.d, s:x.main.s, reach:x.main.r.reach?.pred, pct:x.main.r.pct?.pred, spk:x.main.r.spk?.pred});
+  });
+  preds = preds.slice(0,80); store.set('preds', preds); renderPreds(); buildReport();
+});
+$('pObj').addEventListener('change', ()=>{ if (model) renderModel(); });
+
+function renderRun(obj){
+  const r0 = lastRun;
+  const rng = (p, k) => !p ? '–' : k==='reach' ? `${fx(p.pred)} <span class="mute">(${fx(p.pred-p.err)}–${fx(p.pred+p.err)})</span>`
+    : k==='pct' ? `${fmt(p.pred,0)} % <span class="mute">(${fmt(Math.max(0,p.pred-p.err),0)}–${fmt(p.pred+p.err,0)})</span>`
+    : `${fmt(p.pred,1)} <span class="mute">(${fmt(Math.max(0,p.pred-p.err),1)}–${fmt(p.pred+p.err,1)})</span>`;
+  const demTxt = d => !d ? '<span class="mute">sin revisar</span>' : !d.n ? '<span class="mute">tema nuevo</span>' : `${fx(d.lr)} <span class="mute">(${d.n})</span>`;
+  const combo = c => `${esc(c.p)} · ${esc(DISENOS[c.d])}${c.data?'':' <span class="tag neu">sin datos</span>'}`;
+  let h = `<h3>Ranking de ideas</h3><div class="scroll"><table><thead><tr><th>Idea</th><th class="n">Punt.</th><th>Perfil · diseño</th><th class="n">Alcance</th><th class="n">% visto</th><th class="n">Subs/1.000</th><th class="n">Competencia</th><th>Confianza</th></tr></thead><tbody>`;
+  h += r0.map(x=>`<tr><td>${esc(x.title)}</td><td class="n"><span class="score tag ${scoreCls(x.main.s)}">${x.main.s}</span></td><td>${combo(x.main)}</td>
+    <td class="n">${fx(x.main.r.reach?.pred)}</td><td class="n">${x.main.r.pct?fmt(x.main.r.pct.pred,0)+' %':'–'}</td><td class="n">${x.main.r.spk?fmt(x.main.r.spk.pred,1):'–'}</td>
+    <td class="n">${demTxt(x.dem)}</td><td>${x.conf}</td></tr>`).join('');
+  h += `</tbody></table></div><p class="mute">Puntuación 0–100: 50 = un Short típico tuyo. Alcance = vistas esperadas frente a tu mediana. Competencia = cuánto rinden los vídeos de tu competencia sobre ese mismo tema frente a su propia mediana (entre paréntesis, cuántos hay).</p>`;
+  h += r0.map((x,i)=>{
+    const ps = ['P0','P1','P2'], ds = Object.keys(DISENOS);
+    const heat = `<div class="scroll"><table class="heat"><thead><tr><th></th>${ds.map(d=>`<th>${esc(DISENOS[d])}</th>`).join('')}</tr></thead><tbody>${ps.map(p=>`<tr><td class="lbl"><b>${esc(PERFILES[p])}</b></td>${ds.map(d=>{ const c = x.combos.find(c=>c.p===p&&c.d===d);
+      const best = c===x.main; return `<td class="${c.data?'':'nod'}" style="${c.data?`background:${heatBg((c.s-50)/30)}`:''};${best?'outline:2px solid var(--yel);outline-offset:-2px':''}">${c.s}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="mute">Recuadro amarillo = combinación elegida. Las celdas apagadas son diseños de los que aún no tienes vídeos etiquetados: su puntuación es solo una extrapolación.</p>`;
+    const sens = x.sens.filter(s=>Math.abs(s.ds)>=1).slice(0,4).map(s=>`<div class="mute">${s.on?'Si quitaras':'Si añadieras'} «${esc(s.l)}»: <b class="${s.ds>=0?'pos':'negc'}">${s.ds>=0?'+':''}${s.ds} puntos</b></div>`).join('') || '<div class="mute">Ningún cambio de gancho mueve la puntuación más de 1 punto con tus datos actuales.</div>';
+    const near = (x.main.r.reach?.near||[]).map(n=>`<div class="mute">${esc(n.v.title.replace(/#\S+/g,'').trim())} · ${esc(n.v.perfil)} · ${esc(DISENOS[n.v.diseno]||'sin diseño')} · <b style="color:var(--ink)">${fx(n.v.reach)}</b> · ${n.v.pct!=null?fmt(n.v.pct,0)+' % visto':''}</div>`).join('');
+    const cnear = x.dem?.near?.length ? x.dem.near.map(c=>`<div class="mute">${esc(c.h)} · <a target="_blank" rel="noopener" href="https://youtube.com/shorts/${esc(c.id)}">${esc(c.title)}</a> · <b style="color:var(--ink)">${fmt(c.ratio,1)}×</b> su mediana · ${c.dur} s</div>`).join('') : '<div class="mute">Ningún vídeo parecido en tu competencia revisada.</div>';
+    return `<details ${i===0?'open':''}><summary>${esc(x.title)} · <span class="tag ${scoreCls(x.main.s)}">${x.main.s}</span></summary>
+      <div class="grid4" style="margin-top:10px">
+        <div class="prof"><b>Alcance esperado</b><div style="font-size:22px;font-weight:900">${rng(x.main.r.reach,'reach')}</div><div class="mute">de tu mediana de vistas</div></div>
+        <div class="prof"><b>% visto esperado</b><div style="font-size:22px;font-weight:900">${rng(x.main.r.pct,'pct')}</div></div>
+        <div class="prof"><b>Subs/1.000 esperados</b><div style="font-size:22px;font-weight:900">${rng(x.main.r.spk,'spk')}</div></div>
+        <div class="prof"><b>Confianza: ${x.conf}</b><div class="mute">≈${fmt(x.main.r.reach?.sw,1)} vídeos tuyos realmente parecidos. Perfil ${x.perfil===x.main.p?'':'elegido '}${esc(PERFILES[x.main.p])}${$('pP').value==='auto'?' (detectado por el título)':''}.</div></div>
+      </div>
+      <h3>Qué perfil y diseño le van a esta idea</h3>${heat}
+      <h3>Cómo mejorarla</h3>${sens}
+      <div class="mute">Duración con mejor puntuación: <b style="color:var(--ink)">${x.durs[0].d} s</b> (${x.durs[0].s} puntos) · peor: ${x.durs.at(-1).d} s (${x.durs.at(-1).s})</div>
+      <h3>Tus Shorts más parecidos</h3>${near}
+      <h3>Lo más parecido en tu competencia</h3>${cnear}
+    </details>`;
+  }).join('');
+  $('pOut').innerHTML = h;
+}
+function heatBg(z){ z = clamp(z,-1,1); return z>=0 ? `rgba(76,199,133,${0.12+0.5*z})` : `rgba(255,75,92,${0.12+0.5*-z})`; }
+
+function renderPreds(){
+  const norm = s=>deacc(s.toLowerCase()).replace(/#\S+/g,'').replace(/[^a-z0-9ñ ]/g,'').replace(/\s+/g,' ').trim();
+  $('pHist').innerHTML = preds.map(r=>{
+    const key = norm(r.title).slice(0,20);
+    const real = key.length >= 5 ? videos.find(v=>norm(v.title).startsWith(key) && v.date >= r.date) : null;
+    const realTxt = !real ? '<span class="mute">pendiente</span>' : real.age < MIN_AGE ? `<span class="mute">publicado hace ${Math.floor(real.age)} días</span>`
+      : `${fx(real.reach)} · ${real.pct!=null?fmt(real.pct,0)+' %':'–'} · ${real.spk!=null?fmt(real.spk,1):'–'}`;
+    return `<tr><td>${esc(r.date)}</td><td>${esc(r.title)}</td><td>${r.p?esc(r.p+' · '+(DISENOS[r.d]||'')):'–'}</td><td class="n">${r.s??'–'}</td><td class="n">${fx(r.reach)}</td><td class="n">${r.pct!=null?fmt(r.pct,0)+' %':'–'}</td><td class="n">${fmt(r.spk,1)}</td><td>${realTxt}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="mute">Aún no hay predicciones.</td></tr>';
+}
+$('pClear').addEventListener('click', ()=>{ if (!preds.length || !confirm('¿Borrar todas las predicciones guardadas?')) return; preds = []; store.set('preds', preds); renderPreds(); buildReport(); });
+
+// ================= VISTAS =================
 function render(){
   const meta = +$('meta').value || 100; store.set('meta', meta);
   $('subs').textContent = fmt(subsNow);
   $('bar').style.width = Math.min(100, subsNow/meta*100)+'%';
   $('faltan').textContent = subsNow ? (subsNow>=meta ? '¡Meta conseguida!' : `Faltan ${fmt(meta-subsNow)} para ${fmt(meta)}.`) : '';
-  if (!videos.length) return;
+  renderModel(); renderGaps(); renderPreds();
+  if (!videos.length){ buildReport(); return; }
+  renderMatrix();
   const all = agg(videos.filter(v=>v.subs!=null));
   const cards = Object.keys(PERFILES).map(p => {
     const vs = videos.filter(v=>v.perfil===p); if (!vs.length) return null;
@@ -229,7 +556,7 @@ function render(){
       ${pend ? `<div class="big" style="color:var(--mute)">Pendiente</div><div class="mute">${c.n} vídeos, ninguno con datos de Analytics aún (llegan en 2–3 días)</div>`
       : `<div class="row" style="align-items:baseline;gap:10px"><div class="big">${fmt(c.a.spk,1)}</div><span class="mute">subs/1.000</span>
           ${diff!=null?`<b style="color:${diff>=0?'var(--grn)':'var(--red)'}">${diff>=0?'+':''}${fmt(diff,0)} % vs media</b>`:''}</div>
-        <div style="position:relative;height:10px;background:#0b1530;border-radius:9px;margin:8px 0">
+        <div style="position:relative;height:10px;background:var(--bg);border-radius:9px;margin:8px 0">
           <i style="position:absolute;inset:0 auto 0 0;width:${w}%;background:var(--cyan);border-radius:9px"></i>
           <i title="media del canal" style="position:absolute;top:-4px;bottom:-4px;left:${wAvg}%;width:2px;background:var(--yel)"></i></div>
         <div class="mute">${fmt(c.a.subs)} subs · ${fmt(c.a.views)} vistas · visto ${fmt(c.a.pct,0)} % · likes/vista ${fmt(c.a.lpv*100,1)} %</div>
@@ -242,30 +569,57 @@ function render(){
     const si = agg(videos.filter(v=>v.f[k])), no = agg(videos.filter(v=>!v.f[k]));
     return `<div class="prof"><b>${esc(name)}</b><div class="mute">Con la regla: <b style="color:var(--grn)">${fmt(si.spk,1)}</b> subs/1.000 (${si.n-si.pend} con datos)<br>Sin ella: <b style="color:var(--red)">${fmt(no.spk,1)}</b> subs/1.000 (${no.n-no.pend} con datos)</div></div>`;
   }).join('');
+  const dOpts = cur => `<option value=""${cur===''?' selected':''}>—</option>` + Object.entries(DISENOS).map(([k,l])=>`<option value="${k}"${k===cur?' selected':''}>${esc(l)}</option>`).join('');
   $('videos').innerHTML = videos.map(v => {
-    const spk = (v.aViews??v.views) ? (v.subs||0)/(v.aViews??v.views)*1000 : null;
     const opts = Object.entries(PERFILES).map(([k,l])=>`<option value="${k}"${k===v.perfil?' selected':''}>${esc(l.split(' ')[0])}</option>`).join('');
     const tg = (ok,l)=>`<span class="tag ${ok?'ok':'no'}">${l}</span>`;
     return `<tr><td><a target="_blank" rel="noopener" href="https://youtube.com/shorts/${esc(v.id)}">${esc(v.title)}</a><div class="mute">${esc(v.date)}</div></td>
-      <td><select data-id="${esc(v.id)}">${opts}</select></td>
-      <td class="n">${fmt(v.aViews??v.views)}</td><td class="n">${fmt(v.subs)}</td><td class="n">${v.subs==null?'–':fmt(spk,1)}</td><td class="n">${fmt(v.pct,0)} %</td><td class="n">${fmt(v.aLikes??v.likes)}</td><td class="n">${v.dur} s</td>
+      <td><select data-id="${esc(v.id)}" data-kind="perfil" aria-label="Perfil">${opts}</select></td>
+      <td><select data-id="${esc(v.id)}" data-kind="diseno" aria-label="Diseño">${dOpts(v.diseno)}</select></td>
+      <td class="n">${fmt(v.aViews??v.views)}</td><td class="n">${v.dur>SHORT_MAX?'<span class="mute">vídeo largo</span>':v.age<MIN_AGE?'<span class="mute">reciente</span>':fx(v.reach)}</td>
+      <td class="n">${fmt(v.subs)}</td><td class="n">${fmt(v.spk,1)}</td><td class="n">${fmt(v.pct,0)} %</td><td class="n">${fmt(v.aLikes??v.likes)}</td><td class="n">${fmt(v.shares)}</td><td class="n">${v.dur} s</td>
       <td>${tg(v.f.segunda,'tú')}${tg(v.f.serie,'serie')}${tg(v.f.duracion,'30–58 s')}${tg(v.f.hashtags,'hashtags')}</td></tr>`;
   }).join('');
   buildReport();
 }
 
+let retrainTimer = null;
 $('videos').addEventListener('change', e => {
-  const id = e.target.dataset.id; if (!id) return;
-  overrides[id] = e.target.value; store.set('overrides', overrides);
-  const v = videos.find(x=>x.id===id); if (v) v.perfil = e.target.value;
-  render();
+  const id = e.target.dataset.id, kind = e.target.dataset.kind; if (!id) return;
+  const v = videos.find(x=>x.id===id); if (!v) return;
+  if (kind === 'diseno'){ disenos[id] = e.target.value; if (!e.target.value) delete disenos[id]; store.set('disenos', disenos); v.diseno = e.target.value; }
+  else { overrides[id] = e.target.value; store.set('overrides', overrides); v.perfil = e.target.value; }
+  clearTimeout(retrainTimer); retrainTimer = setTimeout(retrain, 400);   // varios cambios seguidos → un solo reentrenamiento
 });
 $('meta').addEventListener('change', render);
+$('mxMetric').addEventListener('change', renderMatrix);
+$('bulkD').addEventListener('click', () => {
+  const sin = videos.filter(v=>v.diseno==='');
+  if (!sin.length) return;
+  if (!confirm(`¿Marcar ${sin.length} vídeos sin diseño como «0 · Actual»?`)) return;
+  sin.forEach(v => { v.diseno = '0'; disenos[v.id] = '0'; }); store.set('disenos', disenos); retrain();
+});
 
-function renderComps(){ $('compList').innerHTML = comps.map((c,i)=>`${esc(c)} <a href="#" data-i="${i}" style="color:var(--red)">×</a>`).join(' · ') || 'Sin canales'; }
+function renderMatrix(){
+  if (!videos.length) return;
+  const k = $('mxMetric').value, ps = Object.keys(PERFILES).filter(p=>videos.some(v=>v.perfil===p));
+  const ds = [...Object.keys(DISENOS).filter(d=>videos.some(v=>v.diseno===d)), ''];
+  const tot = cellStats(videos);
+  const val = s => k==='reach' ? s.reach : s[k];
+  const show = (s) => { const x = val(s); return x==null ? '–' : k==='reach' ? fx(x) : k==='pct' ? fmt(x,0)+' %' : fmt(x,1); };
+  const z = s => { const x = val(s), b = val(tot); if (x==null || b==null) return 0; return k==='reach' ? (x-b)/0.3 : k==='pct' ? (x-b)/15 : (b ? (x-b)/Math.max(b,0.5) : 0); };
+  const cell = s => { const few = (k==='reach'?s.nOld:s.n) < 2;
+    return `<td class="${few?'nod':''}" style="${few||!s.n?'':`background:${heatBg(z(s))}`}">${s.n?`${show(s)}<div class="mute" style="font-weight:500">${s.n} vídeo${s.n>1?'s':''}</div>`:'<span class="mute">·</span>'}</td>`; };
+  $('matrix').innerHTML = `<table class="heat"><thead><tr><th></th>${ds.map(d=>`<th>${d===''?'Sin diseño':esc(DISENOS[d])}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${ps.map(p=>`<tr><td class="lbl"><b>${esc(PERFILES[p])}</b></td>${ds.map(d=>cell(cellStats(videos.filter(v=>v.perfil===p&&v.diseno===d)))).join('')}${cell(cellStats(videos.filter(v=>v.perfil===p)))}</tr>`).join('')}
+    <tr><td class="lbl"><b>Total</b></td>${ds.map(d=>cell(cellStats(videos.filter(v=>v.diseno===d)))).join('')}${cell(tot)}</tr></tbody></table>`;
+}
+
+// ================= COMPETENCIA =================
+function renderComps(){ $('compList').innerHTML = comps.map((c,i)=>`${esc(c)} <a href="#" data-i="${i}" style="color:var(--red)" aria-label="Quitar ${esc(c)}">×</a>`).join(' · ') || 'Sin canales'; }
 $('compList').addEventListener('click', e => { const i = e.target.dataset.i; if (i==null) return; e.preventDefault(); comps.splice(+i,1); store.set('comps',comps); renderComps(); });
 function addComp(){
-  let h = $('newComp').value.trim().replace(/^https?:\/\/(www\.)?youtube\.com\//i,'').replace(/\/.*$/,'');
+  let h = $('newComp').value.trim().replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//i,'').replace(/\/.*$/,'');
   if (!h) return; if (!h.startsWith('@')) h='@'+h;
   if (!comps.some(c => c.toLowerCase() === h.toLowerCase())) { comps.push(h); store.set('comps',comps); }
   $('newComp').value=''; renderComps();
@@ -274,134 +628,122 @@ $('addComp').addEventListener('click', addComp);
 $('newComp').addEventListener('keydown', e => { if (e.key === 'Enter') addComp(); });
 
 $('scan').addEventListener('click', async () => {
-  alerts = []; $('alertas').innerHTML = '<p class="mute">Revisando…</p>'; $('scan').disabled = true;
+  alerts = []; const all = [], chans = [];
+  $('alertas').innerHTML = '<p class="mute">Revisando…</p>'; $('scan').disabled = true;
   for (const h of comps){
     try {
       const ch = await api(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails,statistics,snippet&forHandle=${encodeURIComponent(h)}&key=${API_KEY}`, false);
       if (!ch.items?.length){ alerts.push({h, err:'No encontrado'}); continue; }
       const up = ch.items[0].contentDetails.relatedPlaylists.uploads;
-      const pl = await api(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=25&playlistId=${up}&key=${API_KEY}`, false);
+      const pl = await api(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${up}&key=${API_KEY}`, false);
       const ids = (pl.items||[]).map(i=>i.contentDetails.videoId).join(',');
       if (!ids){ alerts.push({h, err:'El canal no tiene vídeos públicos'}); continue; }
       const vv = await api(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids}&key=${API_KEY}`, false);
-      const list = vv.items.map(v=>({id:v.id,title:v.snippet.title,date:v.snippet.publishedAt.slice(0,10),views:+v.statistics.viewCount||0,dur:isoDur(v.contentDetails.duration)}));
-      const sorted = list.map(v=>v.views).sort((a,b)=>a-b), med = sorted[Math.floor(sorted.length/2)]||0;
-      list.forEach(v => { if (med && v.views >= 3*med) alerts.push({h, v, x: v.views/med, med}); });
+      const list = vv.items.map(v=>({h, id:v.id, title:v.snippet.title, date:v.snippet.publishedAt.slice(0,10), views:+v.statistics.viewCount||0, dur:isoDur(v.contentDetails.duration)}));
+      const base = list.filter(v=>v.dur<=SHORT_MAX && ageDays(v.date)>=3);
+      const med = median((base.length?base:list).map(v=>v.views)) || 0;
+      list.forEach(v => { v.ratio = med ? v.views/med : 1; all.push(v); if (med && v.views >= 3*med) alerts.push({h, v, x: v.ratio, med}); });
+      chans.push({h, subs:+ch.items[0].statistics.subscriberCount||0, med, n:list.length, perWeek: list.filter(v=>ageDays(v.date)<=28).length/4, dur: median(list.filter(v=>v.dur<=SHORT_MAX).map(v=>v.dur))});
       if (!list.some(v=>med && v.views>=3*med)) alerts.push({h, quiet:true, med, n:list.length});
     } catch(e){ alerts.push({h, err:e.message}); }
   }
   $('scan').disabled = false;
+  if (all.length){ compData = {date:new Date().toISOString().slice(0,10), videos:all, chans}; store.set('compData', compData); prepComp(); }
   alerts.sort((a,b) => (b.x||0) - (a.x||0));
+  renderAlerts(); renderGaps(); buildReport();
+});
+function prepComp(){ if (compData?.videos) compData.videos.forEach(c=>{ c.tk = toks(c.title); c.f = featsFromTitle(c.title); }); }
+function renderAlerts(){
   $('alertas').innerHTML = alerts.map(a => a.err ? `<div class="alert">${esc(a.h)}: ${esc(a.err)}</div>`
     : a.quiet ? `<div class="alert" style="border-color:var(--line)">${esc(a.h)}: sin vídeos ≥3× (mediana ${fmt(a.med)} vistas en ${a.n} vídeos)</div>`
-    : `<div class="alert"><b>${esc(a.h)}</b> · ${fmt(a.x,1)}× su mediana · <a target="_blank" rel="noopener" href="https://youtube.com/shorts/${esc(a.v.id)}">${esc(a.v.title)}</a><div class="mute">${fmt(a.v.views)} vistas · ${a.v.dur} s · ${esc(a.v.date)} · mediana del canal ${fmt(a.med)}</div></div>`).join('');
-  buildReport();
-});
+    : `<div class="alert"><b>${esc(a.h)}</b> · ${fmt(a.x,1)}× su mediana · <a target="_blank" rel="noopener" href="https://youtube.com/shorts/${esc(a.v.id)}">${esc(a.v.title)}</a><div class="mute">${fmt(a.v.views)} vistas · ${a.v.dur} s · ${esc(a.v.date)} · mediana del canal ${fmt(a.med)}</div></div>`).join('') || '<p class="mute">Sin resultados.</p>';
+}
 
+// Huecos: temas y formatos que funcionan en la competencia y tú no usas
+function gapData(){
+  if (!compData?.videos?.length) return null;
+  const cv = compData.videos.filter(c=>c.dur<=SHORT_MAX), mine = videos.filter(v=>v.dur<=SHORT_MAX);
+  const st = {};
+  cv.forEach(c => c.tk.forEach(t => { const s = (st[t] ??= {t, n:0, lr:0, ch:new Set(), ex:null}); s.n++; s.lr += Math.log10(Math.max(c.ratio,0.05)); s.ch.add(c.h); if (!s.ex || c.ratio > s.ex.ratio) s.ex = c; }));
+  const myN = {}, myLr = {}; mine.filter(v=>v.age>=MIN_AGE).forEach(v => v.tk.forEach(t => { myN[t]=(myN[t]||0)+1; myLr[t]=(myLr[t]||0)+v.reach; }));
+  mine.forEach(v => v.tk.forEach(t => { if (!(t in myN)) myN[t] = 0; }));
+  const topics = Object.values(st).filter(s=>s.n>=2).map(s=>({...s, m:s.lr/s.n, mine:mine.filter(v=>v.tk.includes(s.t)).length}));
+  const grouped = {};   // palabras que aparecen siempre en los mismos vídeos = un solo tema
+  topics.filter(s=>s.m>0.1 && s.mine===0).forEach(s => { const key = cv.filter(c=>c.tk.includes(s.t)).map(c=>c.h+c.id).sort().join(); (grouped[key] ??= {...s, ts:[]}).ts.push(s.t); });
+  const gaps = Object.values(grouped).sort((a,b)=>b.m*Math.sqrt(b.n)-a.m*Math.sqrt(a.n)).slice(0,12);
+  const strong = Object.keys(myLr).filter(t=>myN[t]>=2).map(t=>({t, n:myN[t], m:myLr[t]/myN[t]})).filter(s=>s.m>0.1).sort((a,b)=>b.m-a.m).slice(0,8);
+  let hits = cv.filter(c=>c.ratio>=2), hitsLbl = '≥2× su mediana';
+  if (hits.length < 5){ hits = [...cv].sort((a,b)=>b.ratio-a.ratio).slice(0, Math.max(3, Math.ceil(cv.length/4))); hitsLbl = 'su 25 % mejor'; }
+  const rate = (list, k) => list.length ? list.filter(x=>(x.f||featsFromTitle(x.title))[k]).length/list.length*100 : null;
+  const fmtRows = BIN.map(([k,l])=>({k, l, them:rate(hits,k), themAll:rate(cv,k), me:rate(mine,k)}));
+  return {cv, mine, hits, hitsLbl, gaps, strong, fmtRows, durThem: median(hits.map(c=>c.dur)), durMe: median(mine.map(v=>v.dur))};
+}
+function renderGaps(){
+  $('compDate').textContent = compData?.date ? `Última revisión: ${compData.date} · ${compData.videos.length} vídeos` : '';
+  const g = gapData();
+  if (!g){ $('gaps').innerHTML = '<p class="mute">Pulsa «Revisar competencia» para ver qué temas y formatos les funcionan a ellos y tú no usas. El predictor también usará estos datos.</p>'; return; }
+  if (!alerts.length && compData) { alerts = compData.videos.filter(v=>v.ratio>=3).sort((a,b)=>b.ratio-a.ratio).map(v=>({h:v.h, v, x:v.ratio, med:v.views/v.ratio})); renderAlerts(); }
+  const lbl = t => LABEL[t] || t;
+  const noMine = !videos.length ? '<p class="mute">Entra con Google para comparar con tus vídeos.</p>' : '';
+  const gaps = g.gaps.length ? `<div class="scroll"><table><thead><tr><th>Tema</th><th class="n">Rinde en ellos</th><th class="n">Vídeos</th><th>Mejor ejemplo</th></tr></thead><tbody>${g.gaps.map(s=>`<tr><td><b>${esc(s.ts.map(lbl).join(' + '))}</b></td><td class="n">${fx(s.m)}</td><td class="n">${s.n} · ${s.ch.size} canal${s.ch.size>1?'es':''}</td><td><a target="_blank" rel="noopener" href="https://youtube.com/shorts/${esc(s.ex.id)}">${esc(s.ex.title)}</a> <span class="mute">${esc(s.ex.h)} · ${fmt(s.ex.ratio,1)}×</span></td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="mute">No hay temas repetidos en la competencia que rindan por encima de su mediana y que tú no hayas tocado.</p>';
+  const fr = g.fmtRows.map(r=>{ const d = (r.them??0)-(r.me??0); const read = r.me==null||r.them==null ? '' : d>=20 ? '<span class="tag no">ellos lo usan mucho más</span>' : d<=-20 ? '<span class="tag ok">tú lo usas más</span>' : '<span class="tag neu">parecido</span>';
+    return `<tr><td>${esc(r.l)}</td><td class="n">${fmt(r.them,0)} %</td><td class="n">${fmt(r.themAll,0)} %</td><td class="n">${fmt(r.me,0)} %</td><td>${read}</td></tr>`; }).join('');
+  const ch = (compData.chans||[]).map(c=>`<tr><td>${esc(c.h)}</td><td class="n">${fmt(c.subs)}</td><td class="n">${fmt(c.med)}</td><td class="n">${fmt(c.perWeek,1)}</td><td class="n">${c.dur!=null?fmt(c.dur)+' s':'–'}</td></tr>`).join('');
+  const myWeek = videos.filter(v=>v.age<=28).length/4;
+  $('gaps').innerHTML = `${noMine}
+    <h3>Temas que les funcionan y tú aún no has tocado</h3>${gaps}
+    ${g.strong.length?`<h3>Tus temas fuertes (por encima de tu mediana)</h3><p class="mute">${g.strong.map(s=>`<b style="color:var(--ink)">${esc(lbl(s.t))}</b> ${fx(s.m)} (${s.n})`).join(' · ')}</p>`:''}
+    <h3>Formato: sus éxitos frente a tus Shorts</h3>
+    <div class="scroll"><table><thead><tr><th>Rasgo del título</th><th class="n">En sus éxitos (${g.hitsLbl}, ${g.hits.length})</th><th class="n">En todos sus vídeos</th><th class="n">En tus Shorts</th><th></th></tr></thead><tbody>${fr}
+      <tr><td>Duración mediana</td><td class="n">${g.durThem!=null?fmt(g.durThem)+' s':'–'}</td><td></td><td class="n">${g.durMe!=null?fmt(g.durMe)+' s':'–'}</td><td></td></tr></tbody></table></div>
+    ${ch?`<h3>Ritmo de publicación</h3><div class="scroll"><table><thead><tr><th>Canal</th><th class="n">Suscriptores</th><th class="n">Mediana de vistas</th><th class="n">Vídeos/semana (último mes)</th><th class="n">Duración mediana</th></tr></thead><tbody>${ch}${videos.length?`<tr><td><b>Tú</b></td><td class="n">${fmt(subsNow)}</td><td class="n">${fmt(10**baseLog)}</td><td class="n">${fmt(myWeek,1)}</td><td class="n">${g.durMe!=null?fmt(g.durMe)+' s':'–'}</td></tr>`:''}</tbody></table></div>`:''}`;
+}
+
+// ================= INFORME =================
 function buildReport(){
-  const lines = [`INFORME EL BRICK · ${new Date().toLocaleDateString('es-ES')}`, `Suscriptores: ${subsNow} / meta ${$('meta').value}`, '', 'POR PERFIL (subs/1.000 · vídeos · % visto):'];
-  Object.keys(PERFILES).forEach(p => { const a = agg(videos.filter(v=>v.perfil===p)); if (a.n) lines.push(`- ${PERFILES[p]}: ${fmt(a.spk,1)} · ${a.n} · ${fmt(a.pct,0)} %`); });
-  lines.push('', 'ÚLTIMOS 10 VÍDEOS (título · perfil · vistas · subs · % visto · duración · flags):');
-  videos.slice(0,10).forEach(v => lines.push(`- ${v.title} · ${v.perfil} · ${v.aViews??v.views} · ${v.subs??'?'} · ${v.pct!=null?Math.round(v.pct)+'%':'?'} · ${v.dur}s · ${Object.entries(v.f).filter(([,x])=>x).map(([k])=>k).join(',')||'-'}`));
-  const top = [...videos].filter(v=>(v.aViews??v.views)>100).sort((a,b)=>((b.subs||0)/(b.aViews??b.views))-((a.subs||0)/(a.aViews??a.views))).slice(0,3);
-  lines.push('', 'MEJORES CONVERSORES:'); top.forEach(v => lines.push(`- ${v.title} (${v.subs} subs)`));
-  const hot = alerts.filter(a=>a.v);
-  if (hot.length){ lines.push('', 'COMPETENCIA ≥3×:'); hot.forEach(a => lines.push(`- ${a.h}: ${a.v.title} · ${a.v.views} vistas · ${a.v.dur}s · ${a.x.toFixed(1)}×`)); }
-  lines.push('', 'Pide: 3 temas para esta semana con perfil, formato (serie/bucle/historia), gancho de 2 s, duración y CTA, siguiendo las reglas de app-perfiles-plan.md.');
-  $('report').value = lines.join('\n');
+  const L = [`INFORME EL BRICK · ${new Date().toLocaleDateString('es-ES')}`, `Suscriptores: ${subsNow} / meta ${$('meta').value}`];
+  if (videos.length){
+    L.push(`Mediana de vistas de mis Shorts (≥${MIN_AGE} días): ${Math.round(10**baseLog)}`, '', 'POR PERFIL (subs/1.000 · vídeos · % visto · alcance medio):');
+    Object.keys(PERFILES).forEach(p => { const vs = videos.filter(v=>v.perfil===p); if (!vs.length) return; const a = agg(vs), c = cellStats(vs); L.push(`- ${PERFILES[p]}: ${fmt(a.spk,1)} · ${a.n} · ${fmt(a.pct,0)} % · ${fx(c.reach)}`); });
+    L.push('', 'POR DISEÑO (vídeos · alcance medio · % visto · subs/1.000):');
+    [...Object.keys(DISENOS), ''].forEach(d => { const c = cellStats(videos.filter(v=>v.diseno===d)); if (c.n) L.push(`- ${d===''?'Sin diseño asignado':DISENOS[d]}: ${c.n} · ${fx(c.reach)} · ${fmt(c.pct,0)} % · ${fmt(c.spk,1)}`); });
+    const cells = [];
+    ['P0','P1','P2','MX'].forEach(p => Object.keys(DISENOS).forEach(d => { const c = cellStats(videos.filter(v=>v.perfil===p&&v.diseno===d)); if (c.nOld>=2) cells.push({p,d,c}); }));
+    if (cells.length){ cells.sort((a,b)=>b.c.reach-a.c.reach); L.push('', 'PERFIL × DISEÑO con ≥2 vídeos (alcance · % visto · n), de mejor a peor:'); cells.forEach(x=>L.push(`- ${x.p} + ${DISENOS[x.d]}: ${fx(x.c.reach)} · ${fmt(x.c.pct,0)} % · ${x.c.n}`)); }
+    if (model){
+      L.push('', 'FIABILIDAD DEL PREDICTOR (error medio dejando cada vídeo fuera vs. predecir siempre la media):');
+      Object.entries(TG).forEach(([k,t]) => { const e = model.evals[k]; if (e) L.push(`- ${t.l}: ${k==='reach'?'×'+fmt(10**e.mae,2):fmt(e.mae,2)} vs ${k==='reach'?'×'+fmt(10**e.maeBase,2):fmt(e.maeBase,2)} (${e.n} vídeos)`); });
+      Object.entries(TG).forEach(([k,t]) => L.push(`Lo que más pesa en ${t.l}: ` + DIMS.map((d,m)=>({l:d.l, w:model.W[k][m]})).filter(x=>x.w>0).sort((a,b)=>b.w-a.w).slice(0,4).map(x=>`${x.l} ${fmt(x.w,2)}`).join(' · ')));
+    }
+    L.push('', 'ÚLTIMOS 12 VÍDEOS (título · perfil · diseño · vistas · alcance · subs · % visto · duración · compartidos · rasgos):');
+    videos.slice(0,12).forEach(v => { const f = featsFromTitle(v.title); L.push(`- ${v.title} · ${v.perfil} · ${v.diseno===''?'?':'D'+v.diseno} · ${v.aViews??v.views} · ${v.age>=MIN_AGE?fx(v.reach):'reciente'} · ${v.subs??'?'} · ${v.pct!=null?Math.round(v.pct)+'%':'?'} · ${v.dur}s · ${v.shares??'?'} · ${BIN.filter(([k])=>f[k]).map(([k])=>k).join(',')||'-'}`); });
+    const top = [...videos].filter(v=>(v.aViews??v.views)>100 && v.spk!=null).sort((a,b)=>b.spk-a.spk).slice(0,3);
+    if (top.length){ L.push('', 'MEJORES CONVERSORES:'); top.forEach(v => L.push(`- ${v.title} (${v.subs} subs · ${fmt(v.spk,1)}/1.000)`)); }
+  }
+  const g = gapData();
+  if (g){
+    const lbl = t => LABEL[t] || t;
+    L.push('', `COMPETENCIA (revisada el ${compData.date}): ${(compData.chans||[]).map(c=>`${c.h} mediana ${c.med} vistas, ${fmt(c.perWeek,1)}/semana`).join(' · ')}`);
+    const hot = compData.videos.filter(v=>v.ratio>=3).sort((a,b)=>b.ratio-a.ratio).slice(0,8);
+    if (hot.length){ L.push('Sus vídeos ≥3× su mediana:'); hot.forEach(v => L.push(`- ${v.h}: ${v.title} · ${v.views} vistas · ${v.dur}s · ${v.ratio.toFixed(1)}×`)); }
+    if (g.gaps.length) L.push('HUECOS (temas que les funcionan y yo no he tocado): ' + g.gaps.slice(0,10).map(s=>`${s.ts.map(lbl).join('+')} ${fx(s.m)} (${s.n})`).join(' · '));
+    if (g.strong.length) L.push('MIS TEMAS FUERTES: ' + g.strong.map(s=>`${lbl(s.t)} ${fx(s.m)} (${s.n})`).join(' · '));
+    L.push('FORMATO (sus éxitos vs mis Shorts): ' + g.fmtRows.map(r=>`${r.k} ${fmt(r.them,0)}% vs ${fmt(r.me,0)}%`).join(' · ') + ` · duración mediana ${fmt(g.durThem)}s vs ${fmt(g.durMe)}s`);
+  }
+  if (preds.length){
+    L.push('', 'ÚLTIMAS PREDICCIONES (idea · perfil+diseño · puntuación · alcance · % visto):');
+    preds.slice(0,8).forEach(r => L.push(`- ${r.title} · ${r.p??'?'}+D${r.d??'?'} · ${r.s??'?'} · ${fx(r.reach)} · ${r.pct!=null?Math.round(r.pct)+'%':'?'}`));
+  }
+  L.push('', 'Pide: 3 temas para esta semana. Para cada uno: perfil (P0/P1/P2), diseño (0–6) y por qué, formato (serie/bucle/historia), gancho de 2 s, duración y CTA. Aprovecha los huecos de la competencia y las combinaciones perfil × diseño que mejor funcionan, siguiendo las reglas de app-perfiles-plan.md. Señala también qué diseño dejar de usar con cada perfil si los datos lo justifican.');
+  $('report').value = L.join('\n');
 }
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('report').value); $('copied').textContent = 'Copiado'; }
   catch(e){ $('report').select(); $('copied').textContent = 'Selecciona y copia a mano'; }
 });
 
-renderComps(); render();
-
-// ---------- PREDICTOR ----------
-const FEATS = [
-  ['segunda','Segunda persona («tú»)'],['serie','Serie / Parte N'],['cliff','Cliffhanger o pregunta'],
-  ['peligro','Peligro / catástrofe'],['cielo','Algo que ves en el cielo'],['voz0','Voz desde el segundo 0'],['nucleo','Tema núcleo (espacio)']
-];
-const RX = {
-  peligro:/caer|cayeras|morir|morirá|destru|aplast|explot|asesin|fin del|muerte|choque|impact|agujero negro|quemar|congel|presión/,
-  cielo:/luna|sol\b|eclipse|aurora|superluna|estrella polar|meteor|lluvia de estrellas|planeta visible|cielo/,
-  cliff:/\?|parte\s*\d|\.\.\.|…/
-};
-function featsFromTitle(title, perfil){
-  const t = ' '+title.toLowerCase()+' ';
-  return {
-    segunda: /(^|[^a-záéíóúñ])(tú|tu|te|tienes|tus|ti|eres|estás|has|ves|sientes|cayeras|pesarías)(?=[^a-záéíóúñ]|$)/.test(t),
-    serie: /parte\s*\d|part\s*\d/.test(t),
-    cliff: RX.cliff.test(t), peligro: RX.peligro.test(t), cielo: RX.cielo.test(t),
-    voz0: true, nucleo: perfil === 'P0'
-  };
-}
-function vecOf(f, dur){ return [...FEATS.map(([k])=>f[k]?1:0), Math.min(dur,90)/60]; }
-const W8 = [1.2,1.4,1.0,1.1,0.9,0.6,1.0,1.3];   // pesos por rasgo (duración la última)
-function dist(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=W8[i]*(a[i]-b[i])**2; return Math.sqrt(s); }
-function trainSet(){
-  return videos.filter(v=>v.pct!=null && (v.aViews??v.views)>100).map(v=>{
-    const f = featsFromTitle(v.title, v.perfil); f.voz0 = true;
-    return {v, x:vecOf(f, v.dur), pct:v.pct, spk:(v.subs||0)/(v.aViews||v.views)*1000};
-  });
-}
-function predict(x, data){
-  if (data.length < 3) return null;
-  const ds = data.map(d=>({d, w:1/(0.15+dist(x,d.x))**2}));
-  const sw = ds.reduce((s,a)=>s+a.w,0);
-  const m = k => ds.reduce((s,a)=>s+a.w*a.d[k],0)/sw;
-  const sd = (k,mu) => Math.sqrt(ds.reduce((s,a)=>s+a.w*(a.d[k]-mu)**2,0)/sw);
-  const pct=m('pct'), spk=m('spk');
-  const neff = sw**2/ds.reduce((s,a)=>s+a.w*a.w,0);
-  return {pct, spk, pctSd:sd('pct',pct), spkSd:sd('spk',spk), neff,
-          near: ds.sort((a,b)=>b.w-a.w).slice(0,3).map(a=>a.d)};
-}
-function readForm(){
-  const f = {}; FEATS.forEach(([k])=>f[k]=$('pc_'+k).checked);
-  return {title:$('pT').value.trim()||'(sin título)', dur:+$('pD').value||50, perfil:$('pP').value, f};
-}
-$('pChecks').innerHTML = FEATS.map(([k,l])=>`<label class="tag" style="padding:8px 12px;font-size:13px;background:#0e1a3c;cursor:pointer"><input type="checkbox" id="pc_${k}" ${k==='voz0'?'checked':''}> ${esc(l)}</label>`).join('');
-$('pAuto').addEventListener('click', ()=>{
-  const f = featsFromTitle($('pT').value, $('pP').value);
-  FEATS.forEach(([k])=>{ if (k!=='voz0') $('pc_'+k).checked = f[k]; });
-});
-$('pP').addEventListener('change', () => { $('pc_nucleo').checked = $('pP').value === 'P0'; });
-$('pc_nucleo').checked = $('pP').value === 'P0';
-let preds = store.get('preds', []);
-$('pGo').addEventListener('click', ()=>{
-  const data = trainSet();
-  if (data.length < 3){ $('pOut').innerHTML = '<p class="mute">Entra con Google y espera a tener al menos 3 vídeos con datos de Analytics.</p>'; return; }
-  const F = readForm(), x = vecOf(F.f, F.dur), p = predict(x, data);
-  // sensibilidad: qué cambia si activas/desactivas cada rasgo
-  const sens = FEATS.map(([k,l],i)=>{ const x2=[...x]; x2[i]=1-x2[i]; const q=predict(x2,data); return {k,l,on:!!x[i],d:q.pct-p.pct, ds:q.spk-p.spk}; })
-    .sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
-  const durs = [15,20,30,45,55].map(d=>{ const x2=[...x]; x2[x.length-1]=d/60; return [d, predict(x2,data).pct]; });
-  const bestDur = durs.reduce((a,b)=>b[1]>a[1]?b:a);
-  const conf = p.neff>=6?'media':p.neff>=3?'baja':'muy baja';
-  $('pOut').innerHTML = `<div class="grid3" style="margin-top:14px">
-    <div class="prof"><b>% visto esperado</b><div class="big">${fmt(p.pct,0)} %</div><div class="mute">rango ≈ ${fmt(Math.max(0,p.pct-p.pctSd),0)}–${fmt(p.pct+p.pctSd,0)} %</div></div>
-    <div class="prof"><b>Subs/1.000 esperados</b><div class="big">${fmt(p.spk,1)}</div><div class="mute">rango ≈ ${fmt(Math.max(0,p.spk-p.spkSd),1)}–${fmt(p.spk+p.spkSd,1)} · media canal ${fmt(agg(videos).spk,1)}</div></div>
-    <div class="prof"><b>Confianza</b><div class="big" style="font-size:26px">${conf}</div><div class="mute">se apoya en ≈${fmt(p.neff,0)} vídeos parecidos de ${data.length}</div></div></div>
-    <h2 style="font-size:15px;margin-top:14px">Qué cambiaría el resultado</h2>
-    ${sens.slice(0,4).map(s=>`<div class="mute">${s.on?'Quitar':'Añadir'} «${esc(s.l)}»: <b style="color:${s.d>=0?'var(--grn)':'var(--red)'}">${s.d>=0?'+':''}${fmt(s.d,0)} % visto</b>, ${s.ds>=0?'+':''}${fmt(s.ds,1)} subs/1.000</div>`).join('')}
-    <div class="mute">Duración con mejor % visto previsto: <b style="color:var(--ink)">${bestDur[0]} s</b> (${fmt(bestDur[1],0)} %)</div>
-    <h2 style="font-size:15px;margin-top:14px">Tus vídeos más parecidos</h2>
-    ${p.near.map(d=>`<div class="mute">${esc(d.v.title.replace(/#\S+/g,'').trim())} · ${fmt(d.pct,0)} % visto · ${fmt(d.spk,1)} subs/1.000</div>`).join('')}`;
-  const today = new Date().toISOString().slice(0,10);
-  preds = preds.filter(r => !(r.date === today && r.title === F.title));   // re-predecir sustituye, no duplica
-  preds.unshift({date:today, title:F.title, pct:p.pct, spk:p.spk});
-  preds = preds.slice(0,50); store.set('preds', preds); renderPreds();
-});
-function renderPreds(){
-  $('pHist').innerHTML = preds.map(r=>{
-    const norm = s=>s.toLowerCase().replace(/[^a-záéíóúñ0-9 ]/g,'').trim().slice(0,30);
-    const key = norm(r.title).slice(0,20);
-    const real = key.length >= 5 ? videos.find(v=>norm(v.title).startsWith(key) && v.pct!=null) : null;
-    return `<tr><td>${esc(r.date)}</td><td>${esc(r.title)}</td><td class="n">${fmt(r.pct,0)} %</td><td class="n">${fmt(r.spk,1)}</td>
-      <td class="n">${real?`${fmt(real.pct,0)} % · ${fmt((real.subs||0)/(real.aViews||real.views)*1000,1)}`:'<span class="mute">pendiente</span>'}</td></tr>`;
-  }).join('') || '<tr><td colspan="5" class="mute">Aún no hay predicciones.</td></tr>';
-}
-renderPreds();
+prepComp(); renderComps(); render();
 }
 </script>
 </body>
