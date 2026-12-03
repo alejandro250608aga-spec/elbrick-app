@@ -1,0 +1,9 @@
+{
+  "name": "elbrick-analytics",
+  "private": true,
+  "description": "Inteligencia predictiva para el canal de YouTube El Brick (web estática, sin dependencias de ejecución).",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e.js"
+  }
+}
