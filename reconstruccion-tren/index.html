@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>loading</title>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:"Montserrat";font-weight:800;src:url(./node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2) format("woff2")}
+html,body{margin:0;background:#111}#out{width:auto;height:100vh;display:block;margin:auto}
+</style></head>
+<body><canvas id="out"></canvas>
+<script type="module" src="./src/main.js"></script>
+<script type="module">
+// vista previa interactiva: ?t=segundos o reproducción con ?play
+const q=new URLSearchParams(location.search);
+const wait=()=>new Promise(r=>{const c=()=>document.title==='ready'?r():setTimeout(c,50);c();});
+await wait();
+if(q.has('t')) await renderFrame(Math.round(parseFloat(q.get('t'))*30));
+if(q.has('play')){let f=0;const loop=async()=>{await renderFrame(f);f=(f+1)%TOTAL_FRAMES;requestAnimationFrame(loop)};loop();}
+</script>
+</body></html>
