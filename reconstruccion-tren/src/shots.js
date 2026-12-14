@@ -26,7 +26,7 @@ function camKeys(camera, keys, t, ease = smooth) {
 }
 // expresión según tabla [[t, expr], ...]
 const pick = (tab, t) => { let v = tab[0][1]; for (const [tt, e] of tab) if (t >= tt) v = e; return v; };
-function hideAll(e, props = false) { if (e.gMat) e.gMat.userData.uniforms.uBandH.value = 2.4; for (const c of Object.values(e.chars)) { c.group.visible = false; c.billboard = true; } if (e.box) { e.box.visible = props; e.flag.visible = props; } }
+function hideAll(e, props = false) { if (e.loco) { e.loco.visible = false; if (e.smoke) e.smoke.visible = false; } if (e.gMat) e.gMat.userData.uniforms.uBandH.value = 2.4; for (const c of Object.values(e.chars)) { c.group.visible = false; c.billboard = true; } if (e.box) { e.box.visible = props; e.flag.visible = props; } }
 function show(c, x, y, z) { c.group.visible = true; c.group.position.set(x, y, z); return c; }
 // sacudida de cámara determinista
 const shake = (t, amp, f = 23) => [Math.sin(t * f) * amp + Math.sin(t * f * 2.3 + 1) * amp * 0.5, Math.cos(t * f * 1.7) * amp];
@@ -54,6 +54,7 @@ shot(0, 1.85, 'slot', ({ t, camera, env: e }) => {
     handL: [330 + saw * 22, 640], handR: [400 + saw * 22, 620], elbowDir: [1, 1],
     props: [{ type: 'saw', hand: 'R', angle: 0.25 + saw * 0.02 }],
   }, t);
+  e.loco.visible = true; e.smoke.visible = true;
   e.loco.rotation.y = Math.PI;
   e.loco.position.set(0, 0, lerp(-46, -34, t / 1.85));
   e.smoke.position.set(0, 4.3, e.loco.position.z + 2.5); e.smoke.update(t);
@@ -195,6 +196,7 @@ shot(15.4, 17.0, 'rim', ({ t, camera, env: e }) => {
   const rise = smooth((t - 15.4) / 0.35);
   show(e.chars.boss, -0.1, 0, J0 - 1.2).set({ expr: pick([[15.4, 'frown'], [15.7, 'angry']], t), look: 0.2, lean: 0.5 * (1 - rise), ...P.stand, ...P.akimbo, props: [{ type: 'cane', hand: 'R', dx: 25 }] }, t);
   e.chars.kid.group.visible = false;
+  e.loco.visible = false; e.smoke.visible = false;
   e.L.focus(V(0, 0, J0), 8);
 });
 
@@ -292,16 +294,16 @@ shot(26.3, 27.05, 'palace', ({ t, camera, env: e }) => {
   hideAll(e);
   const carX = (t - 26.3) * 4;
   e.car.position.set(carX, 0, 0);
-  camKeys(camera, [[26.3, { pos: V(carX - 1.4, 3.15, 7.2), look: V(carX - 0.5, 3.0, 0), fov: 46 }], [27.05, { pos: V(carX - 0.75, 3.15, 3.2), look: V(carX - 0.75, 3.1, 0), fov: 44 }]], t);
-  // magnate visto por la ventana (ventana 3 de 7, x ≈ -1.14)
-  const ty = show(e.chars.tycoonW, carX - 1.14, 2.0, 1.47);
+  camKeys(camera, [[26.3, { pos: V(carX - 0.9, 3.2, 10.5), look: V(carX - 0.2, 3.0, 0), fov: 46 }], [27.05, { pos: V(carX - 0.1, 3.15, 6.6), look: V(carX - 0.1, 3.05, 0), fov: 44 }]], t);
+  // magnate visto por la ventana central (ventana 4 de 7, x = 0)
+  const ty = show(e.chars.tycoonW, carX, 2.0, 1.49); // por delante del cristal, recortado al hueco de la ventana
   ty.billboard = false; ty.mesh.rotation.y = 0;
-  ty.set({ expr: 'content', look: 0.1, sit: 1, crouch: 40, footL: [200, 900], footR: [300, 905], handL: [200, 600], handR: [300, 560], mask: { type: 'rect', x: 150, y: 0, w: 212, h: 1024 } }, t);
+  ty.set({ expr: 'content', look: 0.1, sit: 1, crouch: 40, footL: [200, 900], footR: [300, 905], handL: [200, 600], handR: [300, 560], mask: { type: 'rect', x: 54, y: 39, w: 404, h: 483 } }, t);
   e.L.focus(V(carX, 2, 0), 12);
 });
 
-// ---------------------------------------------------------------- 18. Interior: té sin un ruido (27.05–28.80)
-shot(27.05, 28.8, 'palace', ({ t, camera, env: e }) => {
+// ---------------------------------------------------------------- 18. Interior: té sin un ruido (27.05–28.55)
+shot(27.05, 28.55, 'palace', ({ t, camera, env: e }) => {
   hideAll(e);
   const R = e.room.position;
   camKeys(camera, [[27.05, { pos: V(R.x + 0.15, 1.75, R.z - 0.8), look: V(R.x, 1.65, R.z - 7), fov: 68 }], [28.8, { pos: V(R.x + 0.1, 1.7, R.z - 1.6), look: V(R.x, 1.65, R.z - 7), fov: 66 }]], t);
@@ -310,15 +312,15 @@ shot(27.05, 28.8, 'palace', ({ t, camera, env: e }) => {
   e.L.focus(V(R.x, 0, R.z - 5), 8);
 });
 
-// ---------------------------------------------------------------- 19. El vagón Short Line traquetea (28.80–29.60)
-shot(28.8, 29.6, 'gorge', ({ t, camera, env: e }) => {
+// ---------------------------------------------------------------- 19. El vagón Short Line traquetea (28.55–29.60)
+shot(28.55, 29.6, 'gorge', ({ t, camera, env: e }) => {
   hideAll(e);
   const o = e.line.position;
   const cz = -(t - 28.8) * 7;
   e.car.position.set(0, 0, cz);
   const bump = Math.max(0, Math.sin(t * Math.PI * 6.5)) * 0.04;
   e.car.position.y = bump;
-  camKeys(camera, [[28.8, { pos: V(o.x - 5.8, o.y + 3.6, o.z + cz - 7), look: V(o.x, o.y + 3, o.z + cz + 1), fov: 50 }], [29.6, { pos: V(o.x - 4.4, o.y + 3.4, o.z + cz - 3.8), look: V(o.x, o.y + 3.1, o.z + cz), fov: 48 }]], t);
+  camKeys(camera, [[28.55, { pos: V(o.x - 16, o.y + 9, o.z + cz - 15), look: V(o.x, o.y + 2.5, o.z + cz + 2), fov: 46 }], [28.85, { pos: V(o.x - 5.8, o.y + 3.6, o.z + cz - 7), look: V(o.x, o.y + 3, o.z + cz + 1), fov: 50 }], [29.6, { pos: V(o.x - 4.4, o.y + 3.4, o.z + cz - 3.8), look: V(o.x, o.y + 3.1, o.z + cz), fov: 48 }]], t);
   const boss = e.chars.boss || (e.chars.boss = e.addChar('boss', 'boss', { height: 1.5 }));
   // ventana 4 de 8 (z ≈ -0.94 rel. al vagón), lado +X
   show(boss, o.x - 1.49, o.y + winFeet() + bump, o.z + cz - 0.94).billboard = false; boss.group.scale.setScalar(WS);
@@ -436,7 +438,7 @@ export const TRANSITIONS = [
   { at: 24.9, dur: 0.2, type: 'whip', dir: [1, 0], amount: 0.8 },
   { at: 26.3, dur: 0.22, type: 'whip', dir: [1, 0], amount: 1.0 },
   { at: 27.05, dur: 0.2, type: 'push' },
-  { at: 28.8, dur: 0.36, type: 'fade' },
+  { at: 28.55, dur: 0.3, type: 'fade' },
   { at: 29.6, dur: 0.16, type: 'push' },
   { at: 31.15, dur: 0.24, type: 'whip', dir: [1, 0], amount: 1.0 },
   { at: 33.67, dur: 0.2, type: 'whip', dir: [-1, 0], amount: 0.8 },
