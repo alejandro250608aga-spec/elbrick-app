@@ -45,3 +45,13 @@ npm run mux -- ruta/al/original.mov
 ```
 
 Para renderizar fotogramas sueltos: `node render.js --frames 15,380,920 --out qc/prueba`.
+
+## Control de calidad y diferencias conocidas
+
+Las hojas `entrega/comparativas/ref_vs_render_*.png` ponen 26 fotogramas del original junto a los mismos instantes de la reconstrucción. Diferencias que quedan:
+
+- **Duración.** El encargo pedía 35,77 s, pero el vídeo original y su audio duran 37,82 s. Se mantuvo la duración real para no romper la sincronía.
+- **Marca de agua.** No se reproduce el logotipo de TikTok (@alexi.yt1), porque lo añade la plataforma y no forma parte de la obra.
+- **Materiales.** Las rocas, la grava y el metal son procedurales. Su aspecto es más plano y gráfico que la iluminación global del original.
+- **Encuadres.** Algunos difieren unos pocos grados o en la escala relativa: obreros en la viga, garganta aérea, vagón Vandergold y calendario a los 36,7 s.
+- **Fondo del vagón Vandergold.** Desde fuera, la ventana muestra un fondo rojo liso en lugar del interior completo. El interior sí se reproduce en el plano siguiente.

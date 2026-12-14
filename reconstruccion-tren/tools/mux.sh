@@ -9,4 +9,4 @@ ls build/segments/seg_*.mkv | sort | sed "s/^/file '..\//; s/$/'/" > build/conca
 sed -i "s#file '../#file '../#" build/concat.txt
 ffmpeg -y -f concat -safe 0 -i build/concat.txt -i "$SRC" \
   -map 0:v:0 -map 1:a:0 -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -r 30 \
-  -profile:v high -level 4.2 -movflags +faststart -c:a aac -b:a 192k -shortest "$OUT"
+  -profile:v high -level 4.2 -movflags +faststart -c:a aac -b:a 192k "$OUT"
