@@ -21,6 +21,16 @@ MODEL_DIR = sys.argv[1].rstrip("/") + "/"
 OUT = sys.argv[2]
 NAME = "es_MX-claude-high"
 
+# Perfil de voz aprendido de una grabación del usuario (aprender_de_ti.py).
+# Se amortigua porque viene de muy poco audio (4 s).
+import os, json
+_pf = os.path.join(os.path.dirname(os.path.abspath(__file__)), "perfil_usuario.json")
+PERFIL = json.load(open(_pf)) if os.path.exists(_pf) else {}
+TONO_ST = PERFIL.get("ajuste_tono_semitonos", 0.0)
+RANGO = 1 + 0.5 * (PERFIL.get("ajuste_rango", 1.0) - 1)
+RITMO = 1 - 0.5 * (1 - PERFIL.get("velocidad_rel", 1.0))
+BRILLO = PERFIL.get("brillo_hz", 0) - PERFIL.get("brillo_sintetica_hz", 0)
+
 # --------------------------------------------------------------------------
 # Guion: (texto, arousal 0..1, tristeza 0..1, volumen 0..1)
 # arousal = activación (acelera el corazón, sube el tono)
@@ -207,7 +217,7 @@ def encarnar(x, sr, c, aire0, aire1, tristeza, arousal, vol, art):
     st += 0.05 * np.sin(2 * np.pi * (c.fc / 60) * tt)
     # jitter ciclo a ciclo
     st += rng.normal(0, 0.06 + 0.35 * fat + 0.15 * poco_aire, N)
-    f0n = np.where(sonoro, f0 * 2 ** (st / 12), 0.0)
+    f0n = np.where(sonoro, f0 * 2 ** ((st * RANGO + TONO_ST) / 12), 0.0)
 
     # quiebres: con emoción alta y garganta cansada la voz salta
     eventos = []
@@ -243,7 +253,7 @@ def encarnar(x, sr, c, aire0, aire1, tristeza, arousal, vol, art):
 
     # --- timbre: el cansancio apaga los agudos, el volumen los abre --------
     freqs = np.linspace(0, sr / 2, sp.shape[1])
-    tilt_db = (-6 * fat - 3 * (1 - vol) + 3 * arousal * vol) * (freqs / 4000)
+    tilt_db = (-6 * fat - 3 * (1 - vol) + 3 * arousal * vol + BRILLO / 25) * (freqs / 4000)
     sp = sp * (10 ** (tilt_db / 10))[None, :]
 
     # --- cuello + boca: el tubo vocal cambia de forma ---------------------
@@ -313,7 +323,7 @@ def main():
             trozos.append((parte, arousal, tristeza, vol, k == len(partes) - 1, texto))
 
     for texto, arousal, tristeza, vol, fin_frase, frase in trozos:
-        velocidad = (1.0 + 0.25 * arousal - 0.3 * tristeza - 0.25 * c.fatiga)
+        velocidad = RITMO * (1.0 + 0.25 * arousal - 0.3 * tristeza - 0.25 * c.fatiga)
         bruto = np.array(tts.generate(texto, sid=0, speed=max(0.6, velocidad)).samples, np.float32)
         dur = len(bruto) / sr
         necesita = c.gasto(vol) * dur
