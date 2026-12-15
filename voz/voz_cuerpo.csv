@@ -1,28 +1,28 @@
-frase,aire_ini,aire_fin,fc_lpm,fatiga,tension,inspiracion_s,eventos
-Hola.,0.73,0.63,71,0.0,0.14,0.31,
-Perdona la hora.,0.63,0.37,74,0.02,0.23,0.0,
-Ya sé que es tarde.,0.83,0.51,75,0.03,0.24,0.58,
-"Llevo toda la noche dándole vueltas,",0.92,0.38,82,0.07,0.39,0.56,quiebre
-y no podía dormir sin decírtelo.,0.89,0.43,84,0.1,0.41,0.63,
-"No,",0.73,0.63,92,0.11,0.6,0.5,
-espera.,0.63,0.46,98,0.12,0.67,0.0,
-"Déjame hablar,",0.46,0.17,101,0.15,0.69,0.0,
-por favor.,0.78,0.57,99,0.16,0.64,0.62,
-"Te dije que estaba bien,",0.57,0.14,104,0.2,0.74,0.0,fritura
-y no lo estaba.,0.81,0.52,108,0.22,0.79,0.66,
-"Te dije que no me importaba,",0.92,0.4,111,0.26,0.8,0.55,quiebre
-y me importaba muchísimo.,0.9,0.42,106,0.29,0.72,0.6,
-Me importaba tanto que me daba miedo.,0.98,0.31,104,0.35,0.72,0.67,suspiro
-"Y en vez de decírtelo,",0.86,0.46,108,0.38,0.73,0.65,
-me fui.,0.46,0.28,111,0.39,0.74,0.0,
-"Cerré la puerta,",0.81,0.53,112,0.41,0.74,0.63,
-y me fui.,0.53,0.33,107,0.42,0.68,0.0,suspiro
-Qué tonto.,0.33,0.12,97,0.43,0.42,0.0,fritura+suspiro
-He pensado en esa puerta todas las noches desde entonces.,1.0,0.11,94,0.5,0.41,0.86,quiebre+fritura+suspiro
-No te llamo para que vuelvas.,0.9,0.42,93,0.53,0.38,0.83,fritura+suspiro
-Solo quería que lo supieras.,0.89,0.42,99,0.56,0.49,0.7,quiebre+fritura
-Que fue verdad.,0.42,0.15,98,0.58,0.46,0.0,quiebre+fritura
-Todo lo que sentí fue verdad.,0.88,0.44,98,0.6,0.48,0.81,fritura+suspiro
-Ya está.,0.76,0.59,93,0.6,0.29,0.62,fritura+suspiro
-Ya está.,0.59,0.4,93,0.61,0.23,0.0,fritura
-Lo siento.,0.4,0.2,89,0.61,0.17,0.0,fritura
+frase,aire_ini,aire_fin,fc_lpm,fatiga,tension,humedad,laringe,apertura,torpeza,inspiracion_s,eventos
+Hola.,0.73,0.63,71,0.0,0.14,0.99,-0.05,0.51,0.0,0.31,
+Perdona la hora.,0.63,0.37,75,0.02,0.23,0.96,-0.02,0.57,0.0,0.0,
+Ya sé que es tarde.,0.83,0.5,76,0.03,0.24,0.93,0.01,0.56,0.0,0.58,
+"Llevo toda la noche dándole vueltas,",0.92,0.37,82,0.07,0.39,0.86,0.17,0.66,0.02,0.56,quiebre
+y no podía dormir sin decírtelo.,0.88,0.43,83,0.1,0.4,0.81,0.22,0.65,0.05,0.63,
+"No,",0.43,0.33,92,0.11,0.6,0.79,0.46,0.81,0.04,0.0,quiebre
+espera.,0.33,0.18,98,0.12,0.67,0.78,0.52,0.81,0.05,0.0,
+"Déjame hablar,",0.82,0.52,101,0.14,0.69,0.74,0.54,0.81,0.07,0.64,
+por favor.,0.52,0.32,99,0.15,0.65,0.72,0.54,0.8,0.08,0.0,cuello_tenso
+"Te dije que estaba bien,",0.87,0.45,103,0.19,0.74,0.66,0.58,0.83,0.15,0.62,cuello_tenso
+y no lo estaba.,0.45,0.15,107,0.21,0.77,0.62,0.6,0.82,0.17,0.0,cuello_tenso
+"Te dije que no me importaba,",0.92,0.4,109,0.25,0.78,0.55,0.6,0.81,0.22,0.71,cuello_tenso
+y me importaba muchísimo.,0.89,0.43,105,0.28,0.72,1.0,0.59,0.81,0.26,0.59,cuello_tenso+trago
+Me importaba tanto que me daba miedo.,0.98,0.31,106,0.34,0.74,0.91,0.59,0.75,0.23,0.66,cuello_tenso+suspiro
+"Y en vez de decírtelo,",0.85,0.49,110,0.36,0.75,0.87,0.48,0.67,0.28,0.63,quiebre+cuello_tenso
+me fui.,0.49,0.32,112,0.38,0.76,0.85,0.48,0.67,0.29,0.0,quiebre+cuello_tenso
+"Cerré la puerta,",0.81,0.53,114,0.4,0.76,0.81,0.47,0.66,0.32,0.6,quiebre+lengua_torpe+cuello_tenso
+y me fui.,0.53,0.32,107,0.41,0.67,0.79,0.47,0.66,0.34,0.0,lengua_torpe+cuello_tenso
+Qué tonto.,0.78,0.57,97,0.41,0.42,0.77,-0.05,0.32,0.36,0.6,quiebre+lengua_torpe
+He pensado en esa puerta todas las noches desde entonces.,1.0,0.11,95,0.49,0.42,0.67,-0.01,0.41,0.46,0.66,quiebre+fritura+lengua_torpe
+No te llamo para que vuelvas.,0.89,0.43,93,0.51,0.38,0.62,-0.08,0.36,0.5,0.82,quiebre+fritura+lengua_torpe
+Solo quería que lo supieras.,0.89,0.42,99,0.55,0.5,0.56,0.01,0.37,0.54,0.69,fritura+lengua_torpe
+Que fue verdad.,0.42,0.16,98,0.56,0.46,0.63,0.04,0.36,0.57,0.0,fritura+lengua_torpe+suspiro+carraspeo
+Todo lo que sentí fue verdad.,0.89,0.42,98,0.59,0.49,1.0,0.07,0.32,0.59,0.81,fritura+lengua_torpe+suspiro+trago
+Ya está.,0.77,0.59,93,0.59,0.3,0.99,-0.35,0.17,0.5,0.62,fritura+lengua_torpe
+Ya está.,0.77,0.58,93,0.6,0.23,0.97,-0.6,0.1,0.52,0.55,quiebre+fritura+lengua_torpe
+Lo siento.,0.58,0.39,88,0.59,0.16,0.96,-0.63,0.1,0.53,0.0,quiebre+fritura+lengua_torpe

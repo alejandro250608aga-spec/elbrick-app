@@ -1,6 +1,6 @@
 """
 Voz con cuerpo: un modelo fisiológico simple (pulmones, corazón, fatiga vocal,
-emoción) que gobierna una voz sintética frase a frase.
+cuello/laringe, boca, lengua, garganta, emoción) que gobierna una voz sintética frase a frase.
 
 Cadena: TTS neuronal (sherpa-onnx / Piper) -> análisis WORLD (f0, envolvente,
 aperiodicidad) -> el cuerpo modifica tono, aire, temblor, quiebres y desgaste
@@ -52,6 +52,9 @@ class Cuerpo:
         self.fc = 68.0          # frecuencia cardíaca (lpm)
         self.fatiga = 0.0       # fatiga vocal acumulada (0..1)
         self.tension = 0.1      # tensión emocional que persiste entre frases
+        self.humedad = 1.0      # garganta y boca: 1 húmeda .. 0 seca
+        self.ultimo_carraspeo = -99.0
+        self.t = 0.0            # reloj (s)
 
     # coste de aire por segundo hablando
     def gasto(self, vol):
@@ -68,7 +71,24 @@ class Cuerpo:
         esfuerzo = dur * (0.005 + 0.012 * vol + 0.01 * self.tension
                           + 0.03 * max(0.0, 0.25 - self.aire))
         self.fatiga = min(1.0, self.fatiga + esfuerzo)
+        # hablar seca la garganta (más si es fuerte o se jadea)
+        self.humedad = max(0.0, self.humedad - dur * (0.012 + 0.02 * vol + 0.01 * self.tension))
+        self.t += dur
         return aire0, self.aire
+
+    # --- cuello, boca y lengua (derivados del estado) ---------------------
+    def articuladores(self, arousal, tristeza, vol):
+        laringe = np.clip(0.9 * self.tension - 0.8 * tristeza * (1 - arousal) - 0.3 * self.fatiga, -1, 1)
+        presion = np.clip((self.tension - 0.45) * 1.6, 0, 1) * (1 - 0.5 * self.fatiga)   # voz apretada
+        apertura = np.clip(0.25 + 0.6 * vol + 0.2 * arousal - 0.25 * tristeza - 0.2 * self.fatiga, 0, 1)
+        redondeo = np.clip(0.5 * tristeza * (1 - arousal), 0, 1)                          # labios
+        torpeza = np.clip(0.9 * self.fatiga ** 1.3 + 0.15 * tristeza + 0.2 * (1 - self.humedad) - 0.1, 0, 1)
+        sequedad = 1 - self.humedad
+        return dict(laringe=laringe, presion=presion, apertura=apertura,
+                    redondeo=redondeo, torpeza=torpeza, sequedad=sequedad)
+
+    def tragar(self):
+        self.humedad = min(1.0, self.humedad + 0.55)
 
     def respirar(self, necesidad):
         """Inspira hasta un objetivo; devuelve (dur, profundidad, jadeo)."""
@@ -83,6 +103,8 @@ class Cuerpo:
         self.fc += (66 + 25 * self.fatiga - self.fc) * min(1, s * 0.25)
         self.fatiga = max(0.0, self.fatiga - 0.01 * s)
         self.tension *= 0.85 ** s
+        self.humedad = min(1.0, self.humedad + 0.01 * s)
+        self.t += s
 
 
 # --------------------------------------------------------------------------
@@ -123,6 +145,33 @@ def chasquido(sr):
     return (banda(x, 1500, 6000, sr) * 0.05).astype(np.float32)
 
 
+def trago(sr):
+    """Tragar saliva: chasquido húmedo de lengua, golpe grave de la laringe, gorgoteo."""
+    n = int(sr * 0.55); t = np.arange(n) / sr; y = np.zeros(n)
+    k = int(sr * 0.04); y[k:k + int(sr * 0.012)] += chasquido(sr)[:int(sr * 0.012)] * 1.4
+    g0 = int(sr * 0.16)  # descenso de la laringe: golpe grave amortiguado
+    tt = t[: n - g0]
+    y[g0:] += 0.09 * np.sin(2 * np.pi * (140 - 60 * tt) * tt) * np.exp(-tt * 22)
+    ruido = banda(rng.normal(0, 1, n), 200, 1200, sr)
+    gorgoteo = np.clip(np.sin(2 * np.pi * 18 * t + rng.uniform(0, 6)), 0, 1) ** 4
+    win = np.exp(-((t - 0.28) / 0.07) ** 2)
+    y += ruido * gorgoteo * win * 0.03
+    return y.astype(np.float32)
+
+
+def carraspeo(sr, fuerza):
+    """Aclarar la garganta: dos empujones de aire áspero y modulado."""
+    partes = []
+    for dur, f in ((0.22, 1.0), (0.3, 0.8)):
+        n = int(sr * dur); t = np.arange(n) / sr
+        ruido = banda(rng.normal(0, 1, n), 150, 2200, sr)
+        aspero = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * rng.uniform(25, 38) * t))  # pliegues vibrando irregular
+        env = np.sin(np.pi * t / dur) ** 0.6 * np.exp(-2 * t)
+        partes.append((ruido * aspero * env * (0.08 + 0.08 * fuerza) * f).astype(np.float32))
+        partes.append(np.zeros(int(sr * rng.uniform(0.06, 0.12)), np.float32))
+    return np.concatenate(partes)
+
+
 # --------------------------------------------------------------------------
 # Voz modificada por el cuerpo
 # --------------------------------------------------------------------------
@@ -131,7 +180,7 @@ def suave(x, k):
     return np.convolve(x, np.ones(k) / k, "same")
 
 
-def encarnar(x, sr, c, aire0, aire1, tristeza, arousal, vol):
+def encarnar(x, sr, c, aire0, aire1, tristeza, arousal, vol, art):
     x = x.astype(np.float64)
     f0, t = pw.harvest(x, sr, frame_period=5.0)
     sp = pw.cheaptrick(x, f0, t, sr)
@@ -179,14 +228,57 @@ def encarnar(x, sr, c, aire0, aire1, tristeza, arousal, vol):
         f0n = np.where(sonoro, f0n * (1 - 0.45 * fry) * (1 + rng.normal(0, 0.12, N) * fry), 0)
         eventos.append("fritura")
 
-    # --- aire en la voz (soplo) ------------------------------------------
-    soplo = np.clip(0.06 + 0.45 * fat + 0.45 * poco_aire + 0.2 * tristeza * (1 - vol), 0, 0.9)
+    # --- garganta seca: aspereza (jitter extra y subarmónicos irregulares) ---
+    seq = art["sequedad"]
+    if seq > 0.35:
+        rough = (seq - 0.35) * 1.5
+        f0n = np.where(f0n > 0, f0n * (1 + rng.normal(0, 0.05 * rough, N)), 0)
+        if rough > 0.3:
+            eventos.append("aspereza")
+
+    # --- aire en la voz (soplo); la voz apretada lo reduce ---------------
+    soplo = np.clip(0.06 + 0.45 * fat + 0.45 * poco_aire + 0.2 * tristeza * (1 - vol)
+                    + 0.15 * seq - 0.25 * art["presion"], 0, 0.9)
     ap = ap + (1 - ap) * soplo[:, None]
 
     # --- timbre: el cansancio apaga los agudos, el volumen los abre --------
     freqs = np.linspace(0, sr / 2, sp.shape[1])
     tilt_db = (-6 * fat - 3 * (1 - vol) + 3 * arousal * vol) * (freqs / 4000)
     sp = sp * (10 ** (tilt_db / 10))[None, :]
+
+    # --- cuello + boca: el tubo vocal cambia de forma ---------------------
+    # laringe alta / labios estirados -> tubo corto -> formantes suben
+    # boca abierta -> sube F1 ; labios redondeados -> todo baja
+    logsp = np.log(sp + 1e-12)
+    alpha0 = 1 + 0.07 * art["laringe"] - 0.04 * art["redondeo"]
+    beta = 0.18 * (art["apertura"] - 0.5)
+    # la mandíbula y la lengua nunca están quietas
+    mand = suave(rng.normal(0, 1, N), 25) * 0.012
+    for i in range(N):
+        w = (alpha0 + mand[i]) * (1 + beta * np.exp(-freqs / 900))
+        logsp[i] = np.interp(freqs / w, freqs, logsp[i])
+
+    # --- lengua: sin precisión, los sonidos se funden entre sí -----------
+    torp = art["torpeza"]
+    if torp > 0.05:
+        k = 1 + int(10 * torp)
+        borroso = np.apply_along_axis(lambda col: suave(col, k), 0, logsp)
+        logsp = (1 - 0.7 * torp) * logsp + 0.7 * torp * borroso
+        # vocales hacia el centro (la lengua no llega a los extremos)
+        logsp = logsp - 0.35 * torp * (logsp - logsp.mean(axis=0, keepdims=True))
+        # fricativas (s, f, j) más blandas
+        fric = (freqs > 3500) * np.clip((freqs - 3500) / 2000, 0, 1)
+        logsp = logsp + np.log(10 ** (-8 * torp * fric / 10))[None, :]
+        if torp > 0.3:
+            eventos.append("lengua_torpe")
+
+    # --- cuello apretado: brillo metálico 2-4 kHz -----------------------
+    pres = art["presion"]
+    if pres > 0.05:
+        logsp = logsp + np.log(10 ** (4 * pres * np.exp(-((freqs - 3000) / 900) ** 2) / 10))[None, :]
+        if pres > 0.4:
+            eventos.append("cuello_tenso")
+    sp = np.exp(logsp)
     # shimmer (inestabilidad de amplitud)
     shim = 1 + rng.normal(0, 0.03 + 0.15 * fat, N)
     sp = sp * np.clip(shim, 0.6, 1.6)[:, None] ** 2
@@ -237,7 +329,8 @@ def main():
             dr = 0.0
 
         aire0, aire1 = c.hablar(dur, vol, arousal)
-        voz, eventos = encarnar(bruto, sr, c, aire0, aire1, tristeza, arousal, vol)
+        art = c.articuladores(arousal, tristeza, vol)
+        voz, eventos = encarnar(bruto, sr, c, aire0, aire1, tristeza, arousal, vol, art)
         pista.append(voz)
 
         fin_prev = fin_frase
@@ -246,19 +339,31 @@ def main():
             pista.append(np.zeros(int(sr * p), np.float32)); c.descansar(p)
             log.append(dict(frase=texto, aire_ini=round(aire0, 2), aire_fin=round(aire1, 2),
                             fc_lpm=round(c.fc), fatiga=round(c.fatiga, 2),
-                            tension=round(c.tension, 2), inspiracion_s=round(dr, 2),
+                            tension=round(c.tension, 2), humedad=round(c.humedad, 2),
+                        laringe=round(float(art["laringe"]), 2), apertura=round(float(art["apertura"]), 2),
+                        torpeza=round(float(art["torpeza"]), 2), inspiracion_s=round(dr, 2),
                             eventos="+".join(eventos)))
             continue
         # tras la frase: suspiro si la emoción pesa, y silencio que crece con el cansancio
         if tristeza * (0.5 + c.tension) > 0.55 and rng.random() < 0.6:
             pista.append(suspiro(sr, 0.6 + 0.6 * tristeza, tristeza)); eventos.append("suspiro")
         pausa = 0.35 + 0.9 * tristeza * (1 - arousal) + 0.6 * c.fatiga + rng.uniform(0, 0.3)
-        pista.append(np.zeros(int(sr * pausa), np.float32))
+        pista.append(np.zeros(int(sr * pausa * 0.5), np.float32))
+        # la garganta pide cosas en los silencios
+        if c.humedad < 0.55 and c.fatiga > 0.3 and c.t - c.ultimo_carraspeo > 20:
+            pista.append(carraspeo(sr, c.fatiga)); c.ultimo_carraspeo = c.t
+            c.humedad = min(1.0, c.humedad + 0.1); eventos.append("carraspeo")
+            pista.append(np.zeros(int(sr * 0.3), np.float32))
+        if c.humedad < 0.6 or (tristeza > 0.8 and rng.random() < 0.25):
+            pista.append(trago(sr)); c.tragar(); eventos.append("trago")
+        pista.append(np.zeros(int(sr * pausa * 0.5), np.float32))
         c.descansar(pausa)
 
         log.append(dict(frase=texto, aire_ini=round(aire0, 2), aire_fin=round(aire1, 2),
                         fc_lpm=round(c.fc), fatiga=round(c.fatiga, 2),
-                        tension=round(c.tension, 2), inspiracion_s=round(dr, 2),
+                        tension=round(c.tension, 2), humedad=round(c.humedad, 2),
+                        laringe=round(float(art["laringe"]), 2), apertura=round(float(art["apertura"]), 2),
+                        torpeza=round(float(art["torpeza"]), 2), inspiracion_s=round(dr, 2),
                         eventos="+".join(eventos)))
 
     y = np.concatenate(pista)
@@ -268,7 +373,7 @@ def main():
     with open(OUT.rsplit(".", 1)[0] + ".csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(log[0].keys())); w.writeheader(); w.writerows(log)
     for r in log:
-        print(f"aire {r['aire_ini']:.2f}->{r['aire_fin']:.2f}  fc {r['fc_lpm']:>3}  fat {r['fatiga']:.2f}  {r['eventos']:<24} {r['frase'][:40]}")
+        print(f"aire {r['aire_ini']:.2f}->{r['aire_fin']:.2f} fc {r['fc_lpm']:>3} fat {r['fatiga']:.2f} hum {r['humedad']:.2f} lar {r['laringe']:+.2f} boca {r['apertura']:.2f} leng {r['torpeza']:.2f} {r['eventos']:<34} {r['frase'][:28]}")
     print(f"{len(y)/sr:.1f}s")
 
 
