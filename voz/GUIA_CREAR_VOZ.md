@@ -32,10 +32,10 @@ No se hacen voces que imiten a personas reales sin su permiso (famosos incluidos
 
 ## Paso 2 · Graba (solo si es tu voz o la de alguien con permiso)
 
-1. Usa `voz/texto_lectura.md`: 12 párrafos (~3,5 min) + canto (~1,5 min) + sonidos del cuerpo.
+1. Usa `voz/texto_lectura.md`: 24 párrafos (~7 min) + canto y sonidos del cuerpo (~2 min).
 2. Un archivo por párrafo: `01.m4a`, `02.m4a`…
 3. Móvil a un palmo, habitación sin eco, 1 segundo de silencio al principio y al final.
-4. **Mínimo útil:** los 12 párrafos de lectura. **Ideal:** todo.
+4. **Mínimo útil:** los 24 párrafos de lectura. **Ideal:** todo.
 
 ## Paso 3 · Pásame los archivos
 
@@ -57,6 +57,17 @@ Te paso audios comparando la voz sintética, tu voz IA y tu grabación real. Lo 
 - **En qué segundo** pasa, si puedes.
 - **Qué te gusta**, para no tocarlo.
 
+## Paso 4b · Motor colaborativo (A/B)
+
+`motor/motor.py` aprende de tus opiniones:
+1. Pide *"Haz una ronda"*: te paso dos versiones, **A** y **B**, de la misma frase.
+2. Responde **"A"**, **"B"** o **"igual"**, y si quieres añade qué te suena mal, en tus palabras.
+   Ejemplo: *"A, pero suena metálico"*.
+3. La voz se mueve hacia lo que eliges. Si dudas, la siguiente ronda ajusta con más finura.
+4. *"Deshaz el último voto"* lo revierte. *"Estado del motor"* enseña el ADN de la voz y el historial.
+
+El historial (`motor/estado.json`) solo guarda números y votos, nunca audio.
+
 ## Paso 5 · Repetimos
 
 Cada vuelta mejora una cosa. Cosas que puedes pedir:
@@ -77,6 +88,7 @@ Cada vuelta mejora una cosa. Cosas que puedes pedir:
 | Archivo | Para qué sirve |
 |---|---|
 | `tu_voz.py` | Entrena tu voz IA con tus grabaciones y la hace hablar |
+| `motor/motor.py` | Motor colaborativo: rondas A/B, votos y comentarios que ajustan la voz |
 | `cuerpo.py` | Pulmones, corazón, fatiga, cuello, boca y lengua sobre la voz |
 | `canto/partitura.py` | Partituras, silabeo del español y melodías originales |
 | `canto/parte1_*.py`, `canto/parte2_*.py` | Cantar notas y letra (fases 1 y 2 del canto) |

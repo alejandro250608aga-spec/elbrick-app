@@ -71,9 +71,20 @@ def cargar_wav(ruta):
     return x
 
 
-def alinear(A, B):
-    _, wp = librosa.sequence.dtw(X=A.T, Y=B.T, metric="euclidean")
-    return wp[::-1]
+def alinear(A, B, max_frames=2500):
+    """DTW; con audios largos alinea a menor resolución para no agotar la memoria."""
+    f = int(np.ceil(max(len(A), len(B)) / max_frames))
+    if f <= 1:
+        _, wp = librosa.sequence.dtw(X=A.T, Y=B.T, metric="euclidean")
+        return wp[::-1]
+    _, wp = librosa.sequence.dtw(X=A[::f].T, Y=B[::f].T, metric="euclidean")
+    wp = wp[::-1] * f
+    out = []
+    for (i0, j0), (i1, j1) in zip(wp, list(wp[1:]) + [(len(A) - 1, len(B) - 1)]):
+        n = max(i1 - i0, j1 - j0, 1)
+        for k in range(n):
+            out.append((min(i0 + k * (i1 - i0) // n, len(A) - 1), min(j0 + k * (j1 - j0) // n, len(B) - 1)))
+    return np.array(out)
 
 
 def distancia(a, b):
@@ -182,6 +193,8 @@ def textos_lectura(ruta_md):
     import re
     out, actual = {}, None
     for linea in open(ruta_md, encoding="utf-8"):
+        if linea.startswith("## Parte B"):
+            break
         m = re.match(r"\*\*(\d{2})\*\*", linea.strip())
         if m:
             actual = m.group(1); out[actual] = ""; continue
@@ -190,7 +203,7 @@ def textos_lectura(ruta_md):
         elif actual and linea.startswith(("#", "---")):
             actual = None
     return {k: " ".join(v.replace("«", "").replace("»", "").split()) for k, v in out.items()
-            if v.strip() and int(k) <= 12}
+            if v.strip()}
 
 
 def entrenar_carpeta(carpeta, ruta_md, dir_tts, salida, extra=None, iters=3):
@@ -235,8 +248,11 @@ def entrenar_carpeta(carpeta, ruta_md, dir_tts, salida, extra=None, iters=3):
     print(f"fotogramas de entrenamiento: {len(X)} · componentes: {comps}")
     Xte, Yte = pares_de(prueba, modelo)
     Xte0, Yte0 = pares_de(prueba)
-    print(f"distancia en el párrafo NO visto: TTS->tú {distancia(Xte0, Yte0):.2f} dB · "
-          f"voz IA->tú {distancia(modelo.convertir_mc(Xte), Yte):.2f} dB")
+    d0, d1 = distancia(Xte0, Yte0), distancia(modelo.convertir_mc(Xte), Yte)
+    print(f"distancia en el párrafo NO visto: TTS->tú {d0:.2f} dB · voz IA->tú {d1:.2f} dB")
+    modelo.metricas = dict(archivos=len(pares), fotogramas=int(len(X)), componentes=comps,
+                           distancia_tts=round(d0, 2), distancia_ia=round(d1, 2),
+                           mejora_pct=round(100 * (d0 - d1) / d0, 1))
     lx = np.log(np.concatenate([d[0][d[0] > 0] for d in datos]))
     ly = np.log(np.concatenate([d[2][d[2] > 0] for d in datos]))
     modelo.f0x = np.array([lx.mean(), lx.std()]); modelo.f0y = np.array([ly.mean(), ly.std()])

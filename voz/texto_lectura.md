@@ -1,6 +1,6 @@
 # Texto de lectura para entrenar tu voz IA
 
-Unos 5–6 minutos en total (lectura ~3,5 min + canto y cuerpo ~2 min). Cubre todos los sonidos del español (rr, r, ñ, ll/y,
+Unos 9 minutos en total (lectura ~7 min + canto y cuerpo ~2 min). Si te cansas, para y sigue otro día: cada párrafo es un archivo. Cubre todos los sonidos del español (rr, r, ñ, ll/y,
 ch, j, g, z/c/s, x, diptongos, hiatos), preguntas, exclamaciones, números y
 cambios de emoción.
 
@@ -15,7 +15,7 @@ cambios de emoción.
 
 ---
 
-## Parte A · Lectura (12 párrafos)
+## Parte A · Lectura (24 párrafos)
 
 **01** [normal, tranquilo]
 Me llamo como me llamo, y esta es mi voz. Hoy voy a leer en voz alta durante unos minutos, sin prisa. Hace un día normal: el cielo está algo gris, la calle tiene ruido de coches y alguien, a lo lejos, cierra una puerta.
@@ -53,24 +53,60 @@ A veces me acuerdo de la casa de mis abuelos. Del olor a pan por la mañana, de 
 **12** [susurrando, como un secreto]
 Ven, acércate, que no quiero que nos oigan. Tengo que contarte algo que nadie sabe todavía. Prométeme que no se lo dirás a nadie. ¿Me lo prometes?
 
+**13** [describiendo, con calma]
+En la cocina de mi casa hay una ventana pequeña que da al patio. Por la mañana entra una luz amarilla que se queda quieta sobre la mesa. Ahí desayuno casi siempre: un café con leche, una tostada con aceite y, si hay suerte, una pieza de fruta.
+
+**14** [dando indicaciones]
+Para llegar a la biblioteca, sal del portal y gira a la derecha. Sigue recto dos calles, hasta la farmacia. Allí cruza por el paso de cebra, pasa junto a la fuente y verás un edificio de ladrillo rojo con una puerta de cristal. Es ese.
+
+**15** [hablando por teléfono]
+¿Sí? ¡Hola! Sí, sí, te oigo bien. Perdona, es que estaba en el metro y se cortaba todo. Oye, al final, ¿quedamos a las ocho o a las ocho y media? Vale, perfecto. Pues nos vemos en la puerta. Un abrazo, hasta luego.
+
+**16** [explicando algo curioso]
+Las abejas se comunican bailando. Cuando una encuentra flores, vuelve a la colmena y se mueve en círculos y en zigzag. La dirección del baile indica hacia dónde volar, y la duración, a qué distancia están. Es un mapa hecho de movimiento.
+
+**17** [recordando, con cariño]
+En el colegio tenía un profesor de música que llegaba siempre tarde y siempre de buen humor. Traía una guitarra vieja, con una cuerda que nunca afinaba del todo. Nos enseñó que equivocarse también suena, y que lo importante era no dejar de tocar.
+
+**18** [nervioso, un poco rápido]
+¡Llego tarde, llego tarde! Se me ha olvidado poner el despertador, no encuentro las llaves y el examen empieza en veinte minutos. ¿Dónde habré dejado la cartera? Vale, aquí está. Respira. Si cojo el autobús de las nueve, todavía llego.
+
+**19** [sonidos difíciles, despacio, sin trabarte]
+Tres trigos tristes no caben en un tren estrecho. Pablo pinta platos pequeños con pinceles prestados. Carla cruza el río ruidoso, sin prisa, rodeada de ranas. La jirafa Gema guarda gelatina en una jarra de cristal grueso.
+
+**20** [haciendo una lista]
+Para el fin de semana necesitamos: una docena de huevos, dos barras de pan, medio kilo de tomates, un queso curado, tres limones, aceite de oliva, sal gorda, servilletas y velas, por si se va la luz otra vez como el sábado pasado.
+
+**21** [con humor, sonriendo]
+Mi gato cree que es el dueño de la casa. Duerme en mi almohada, se sienta encima del ordenador cuando trabajo y me mira con desprecio si llego tarde a ponerle la comida. Sinceramente, empiezo a pensar que tiene razón.
+
+**22** [explicando a un niño]
+¿Ves esa nube tan grande? Está hecha de gotitas de agua muy, muy pequeñas. Cuando se juntan muchas, pesan demasiado y caen. Eso es la lluvia. Y cuando hace mucho frío arriba, en vez de gotas caen copos. Eso es la nieve.
+
+**23** [pensando en voz alta, con dudas]
+No sé si cambiar de trabajo. Por un lado, el nuevo está más cerca y pagan un poco mejor. Por otro, aquí conozco a todo el mundo y estoy a gusto. Supongo que da miedo empezar de cero. Bueno… lo pensaré esta noche con calma.
+
+**24** [despedida, cálido]
+Y con esto termino. Gracias por escuchar hasta el final. Ha sido un rato largo, pero creo que ha merecido la pena. Si alguna vez oyes esta voz diciendo cosas que yo nunca dije, que sepas que empezó aquí, leyendo en voz alta.
+
 ---
 
 ## Parte B · Para el canto (no hace falta saber cantar)
 
-**13** Vocales largas: di cada vocal sostenida unos 3 segundos, en un tono cómodo, con una pausa entre ellas:
+**25** Vocales largas: di cada vocal sostenida unos 3 segundos, en un tono cómodo, con una pausa entre ellas:
 «aaaa» … «eeee» … «iiii» … «oooo» … «uuuu»
 
-**14** Las mismas vocales, ahora **un poco más agudo** de lo normal. Y luego **un poco más grave**.
+**26** Las mismas vocales, ahora **un poco más agudo** de lo normal. Y luego **un poco más grave**.
 
-**15** Sirenas: con «uuuu», desliza la voz desde lo más grave que puedas hasta lo más agudo, y vuelve a bajar. Hazlo 3 veces. Da igual que se rompa la voz: **eso también sirve**.
+**27** Sirenas: con «uuuu», desliza la voz desde lo más grave que puedas hasta lo más agudo, y vuelve a bajar. Hazlo 3 veces. Da igual que se rompa la voz: **eso también sirve**.
 
-**16** Tararea con «mmm» cualquier melodía que te invente en ese momento, unos 15 segundos.
+**28** Tararea con «mmm» cualquier melodía que te invente en ese momento, unos 15 segundos.
 
-**17** Sílabas cantadas en un mismo tono, despacio: «la, le, li, lo, lu — ma, me, mi, mo, mu — na, ne, ni, no, nu — pa, pe, pi, po, pu».
+**29** Sílabas cantadas en un mismo tono, despacio: «la, le, li, lo, lu — ma, me, mi, mo, mu — na, ne, ni, no, nu — pa, pe, pi, po, pu».
 
 ## Parte C · Sonidos del cuerpo
 
-**18** Respira hondo dos veces (que se oiga). Suspira. Ríete (aunque sea forzado). Carraspea. Traga saliva cerca del micrófono.
+**30** Respira hondo dos veces (que se oiga). Suspira. Ríete (aunque sea forzado). Carraspea. Traga saliva cerca del micrófono.
 
 ---
 
