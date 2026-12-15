@@ -1,0 +1,198 @@
+"""
+Tu voz IA: modelo de conversión de voz entrenado con una grabación tuya.
+
+Idea: la voz sintética (TTS) puede decir cualquier cosa, pero no suena a ti.
+Con una grabación tuya + la misma frase dicha por el TTS (datos "paralelos"),
+se aprende una transformación de timbre TTS -> tú:
+
+  1. WORLD: f0, envolvente espectral, aperiodicidad de ambas voces.
+  2. Envolvente codificada en 40 coeficientes (cepstro en escala mel).
+  3. Alineación DTW iterativa: qué fotograma tuyo corresponde a cada uno del TTS.
+  4. GMM conjunto (Stylianou / Toda): p(x, y) con x = TTS, y = tú.
+     Conversión MMSE: y = sum_m p(m|x) [mu_y + S_yx S_xx^-1 (x - mu_x)]
+     + compensación de varianza global (evita el sonido "apagado").
+  5. Tono: transformación log-gaussiana (tu media y tu variabilidad).
+
+Evaluación: se entrena con el 70 % inicial de la alineación y se mide la
+distancia espectral sobre el 30 % final (no visto), antes y después.
+
+El modelo entrenado es un dato derivado de tu voz: se guarda fuera del
+repositorio (ruta que tú indiques).
+
+Uso:
+  entrenar:  python3 -I tu_voz.py entrenar <grabacion.wav> "<texto>" <dir_modelo_tts> <modelo.npz>
+  decir:     python3 -I tu_voz.py decir <modelo.npz> <dir_modelo_tts> "<texto>" <salida.wav>
+"""
+import sys
+import numpy as np
+import soundfile as sf
+import pyworld as pw
+import librosa
+from sklearn.mixture import GaussianMixture
+
+FP = 5.0
+SR = 22050
+D = 40            # coeficientes de la envolvente
+DIMS = slice(1, 25)  # dimensiones que se convierten (la 0 es energía: se conserva)
+NAME = "es_MX-claude-high"
+
+
+# ---------------------------------------------------------------------------
+def tts(dir_modelo, texto, speed=1.0):
+    import sherpa_onnx
+    d = dir_modelo.rstrip("/") + "/"
+    cfg = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
+        vits=sherpa_onnx.OfflineTtsVitsModelConfig(
+            model=d + NAME + ".onnx", tokens=d + "tokens.txt", data_dir=d + "espeak-ng-data"),
+        num_threads=4))
+    t = sherpa_onnx.OfflineTts(cfg)
+    return np.array(t.generate(texto, sid=0, speed=speed).samples, np.float64)
+
+
+def analizar(x):
+    f0, t = pw.harvest(x, SR, frame_period=FP, f0_floor=60, f0_ceil=500)
+    sp = pw.cheaptrick(x, f0, t, SR)
+    ap = pw.d4c(x, f0, t, SR)
+    mc = pw.code_spectral_envelope(sp, SR, D)
+    return f0, sp, ap, mc
+
+
+def recortar(x, top_db=35):
+    _, (a, b) = librosa.effects.trim(x, top_db=top_db)
+    return x[max(0, a - int(0.03 * SR)): b + int(0.05 * SR)]
+
+
+def cargar_wav(ruta):
+    x, sr = sf.read(ruta)
+    x = (x.mean(1) if x.ndim > 1 else x).astype(np.float64)
+    if sr != SR:
+        x = librosa.resample(x, orig_sr=sr, target_sr=SR)
+    return x
+
+
+def alinear(A, B):
+    _, wp = librosa.sequence.dtw(X=A.T, Y=B.T, metric="euclidean")
+    return wp[::-1]
+
+
+def distancia(a, b):
+    """Distancia espectral media (dB aprox., estilo MCD) entre pares de fotogramas."""
+    return float(np.mean(10 / np.log(10) * np.sqrt(2 * ((a - b) ** 2).sum(1))))
+
+
+# ---------------------------------------------------------------------------
+class Modelo:
+    def __init__(self, gmm=None, gv_y=None, mu_y=None, f0x=None, f0y=None):
+        self.gmm, self.gv_y, self.mu_y, self.f0x, self.f0y = gmm, gv_y, mu_y, f0x, f0y
+
+    # --- conversión de timbre ------------------------------------------
+    def convertir_mc(self, X):
+        g = self.gmm
+        k = X.shape[1]
+        mx, my = g.means_[:, :k], g.means_[:, k:]
+        Sxx, Syx = g.covariances_[:, :k, :k], g.covariances_[:, k:, :k]
+        # p(m|x) usando solo la parte x de cada gaussiana
+        logp = np.stack([
+            np.log(g.weights_[m]) - 0.5 * (
+                np.einsum("ij,jk,ik->i", X - mx[m], np.linalg.inv(Sxx[m]), X - mx[m])
+                + np.linalg.slogdet(Sxx[m])[1])
+            for m in range(len(g.weights_))], 1)
+        logp -= logp.max(1, keepdims=True)
+        p = np.exp(logp); p /= p.sum(1, keepdims=True)
+        Y = np.zeros_like(X)
+        for m in range(len(g.weights_)):
+            Y += p[:, [m]] * (my[m] + (X - mx[m]) @ np.linalg.solve(Sxx[m], Syx[m].T))
+        # compensación de varianza global
+        mu = Y.mean(0)
+        Y = mu + (Y - mu) * np.sqrt(self.gv_y / (Y.var(0) + 1e-9))
+        return Y
+
+    def convertir_f0(self, f0):
+        out = f0.copy(); v = f0 > 0
+        lx = np.log(f0[v])
+        out[v] = np.exp((lx - self.f0x[0]) / self.f0x[1] * self.f0y[1] + self.f0y[0])
+        return out
+
+    def convertir_sp(self, sp, f0=None):
+        """Envolvente espectral (WORLD) -> envolvente con tu timbre."""
+        mc = pw.code_spectral_envelope(sp, SR, D)
+        mc2 = mc.copy()
+        mc2[:, DIMS] = self.convertir_mc(mc[:, DIMS])
+        fft = pw.get_cheaptrick_fft_size(SR)
+        return pw.decode_spectral_envelope(np.ascontiguousarray(mc2), SR, fft)
+
+    def guardar(self, ruta):
+        g = self.gmm
+        np.savez(ruta, w=g.weights_, mu=g.means_, cov=g.covariances_,
+                 gv_y=self.gv_y, f0x=self.f0x, f0y=self.f0y)
+
+    @staticmethod
+    def cargar(ruta):
+        z = np.load(ruta)
+        g = GaussianMixture(n_components=len(z["w"]), covariance_type="full")
+        g.weights_, g.means_, g.covariances_ = z["w"], z["mu"], z["cov"]
+        return Modelo(g, z["gv_y"], None, z["f0x"], z["f0y"])
+
+
+def entrenar(grabacion, texto, dir_tts, salida, comps=4, iters=3):
+    yo = recortar(cargar_wav(grabacion))
+    sint = recortar(tts(dir_tts, texto))
+    f0x, _, _, mcx = analizar(sint)
+    f0y, _, _, mcy = analizar(yo)
+    vx, vy = f0x > 0, f0y > 0
+    X_all, Y_all = mcx[:, DIMS], mcy[:, DIMS]
+
+    def pares(Xc):
+        wp = alinear(Xc, Y_all)
+        keep = [(i, j) for i, j in wp if vx[i] and vy[j]]
+        i, j = np.array(keep).T
+        return i, j
+
+    i, j = pares(X_all)
+    n = len(i); corte = int(n * 0.7)
+    print(f"fotogramas alineados (ambas voces sonoras): {n} · entrenamiento {corte} · prueba {n - corte}")
+    modelo = None
+    for it in range(iters):
+        Xtr, Ytr = X_all[i[:corte]], Y_all[j[:corte]]
+        g = GaussianMixture(n_components=comps, covariance_type="full", reg_covar=1e-2,
+                            random_state=0, max_iter=300).fit(np.hstack([Xtr, Ytr]))
+        modelo = Modelo(g, Ytr.var(0), Ytr.mean(0))
+        # re-alinear usando la voz ya convertida (mejora la correspondencia)
+        Xc = modelo.convertir_mc(X_all)
+        i, j = pares(Xc)
+        n = len(i); corte = int(n * 0.7)
+
+    Xte, Yte = X_all[i[corte:]], Y_all[j[corte:]]
+    antes = distancia(Xte, Yte)
+    despues = distancia(modelo.convertir_mc(Xte), Yte)
+    print(f"distancia espectral en la parte NO vista: TTS->tú {antes:.2f} dB  ·  voz IA->tú {despues:.2f} dB "
+          f"({100 * (antes - despues) / antes:.0f}% más cerca)")
+
+    lx, ly = np.log(f0x[vx]), np.log(f0y[vy])
+    modelo.f0x = np.array([lx.mean(), lx.std()])
+    modelo.f0y = np.array([ly.mean(), ly.std()])
+    print(f"tono: TTS {np.exp(modelo.f0x[0]):.0f} Hz -> tú {np.exp(modelo.f0y[0]):.0f} Hz")
+    modelo.guardar(salida)
+    return modelo
+
+
+def decir(modelo, dir_tts, texto, speed=1.0):
+    x = tts(dir_tts, texto, speed)
+    f0, sp, ap, _ = analizar(x)
+    sp2 = modelo.convertir_sp(sp)
+    # conservar la energía original de cada fotograma
+    e1, e2 = sp.sum(1, keepdims=True), sp2.sum(1, keepdims=True) + 1e-12
+    sp2 = sp2 * (e1 / e2)
+    f02 = modelo.convertir_f0(f0)
+    y = pw.synthesize(f02, np.ascontiguousarray(sp2), ap, SR, FP)
+    return x, y
+
+
+if __name__ == "__main__":
+    modo = sys.argv[1]
+    if modo == "entrenar":
+        entrenar(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
+    elif modo == "decir":
+        m = Modelo.cargar(sys.argv[2])
+        _, y = decir(m, sys.argv[3], sys.argv[4])
+        sf.write(sys.argv[5], (y / np.abs(y).max() * 0.9).astype(np.float32), SR)

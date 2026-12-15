@@ -31,6 +31,14 @@ RANGO = 1 + 0.5 * (PERFIL.get("ajuste_rango", 1.0) - 1)
 RITMO = 1 - 0.5 * (1 - PERFIL.get("velocidad_rel", 1.0))
 BRILLO = PERFIL.get("brillo_hz", 0) - PERFIL.get("brillo_sintetica_hz", 0)
 
+# Tu voz IA (tu_voz.py): si VOZ_MODELO apunta a un modelo entrenado, el timbre se convierte al tuyo
+MODELO = None
+if os.environ.get("VOZ_MODELO"):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from tu_voz import Modelo
+    MODELO = Modelo.cargar(os.environ["VOZ_MODELO"])
+    BRILLO = 0.0  # el modelo ya pone tu timbre
+
 # --------------------------------------------------------------------------
 # Guion: (texto, arousal 0..1, tristeza 0..1, volumen 0..1)
 # arousal = activación (acelera el corazón, sube el tono)
@@ -195,6 +203,9 @@ def encarnar(x, sr, c, aire0, aire1, tristeza, arousal, vol, art):
     f0, t = pw.harvest(x, sr, frame_period=5.0)
     sp = pw.cheaptrick(x, f0, t, sr)
     ap = pw.d4c(x, f0, t, sr)
+    if MODELO is not None:
+        sp2 = MODELO.convertir_sp(sp)
+        sp = sp2 * (sp.sum(1, keepdims=True) / (sp2.sum(1, keepdims=True) + 1e-12))
     N = len(f0)
     u = np.linspace(0, 1, N)
     sonoro = f0 > 0

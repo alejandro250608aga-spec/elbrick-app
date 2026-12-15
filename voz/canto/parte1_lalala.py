@@ -56,6 +56,11 @@ x = np.array(tts.generate("la.", sid=0, speed=0.8).samples, np.float64)
 f0, t = pw.harvest(x, sr, frame_period=FP)
 sp = pw.cheaptrick(x, f0, t, sr)
 ap = pw.d4c(x, f0, t, sr)
+if os.environ.get("VOZ_MODELO"):          # cantar con tu voz IA
+    sys.path.insert(0, os.path.join(AQUI, ".."))
+    from tu_voz import Modelo
+    sp2 = Modelo.cargar(os.environ["VOZ_MODELO"]).convertir_sp(sp)
+    sp = sp2 * (sp.sum(1, keepdims=True) / (sp2.sum(1, keepdims=True) + 1e-12))
 energia = np.log(sp.sum(1) + 1e-12)
 son = np.where(f0 > 0)[0]
 e_son = energia[son]
@@ -114,7 +119,7 @@ for ini_s, dur_s, n in p.tiempos():
 pausa = np.zeros(int(sr * 0.8))
 salida = np.concatenate([guia / np.abs(guia).max() * 0.8, pausa, voz, pausa,
                          voz * 0.85 + guia / np.abs(guia).max() * 0.25])
-sf.write(f"{AQUI}/audio/parte1_lalala.wav", salida.astype(np.float32), sr)
+sf.write(os.environ.get("SALIDA", f"{AQUI}/audio/parte1_lalala.wav"), salida.astype(np.float32), sr)
 
 # --- 4. medir afinación -----------------------------------------------------
 f0m, tm = pw.harvest(voz, sr, frame_period=FP)
