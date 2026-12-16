@@ -225,8 +225,17 @@ def entrenar_carpeta(carpeta, ruta_md, dir_tts, salida, extra=None, iters=3):
     for ruta, txt in pares:
         yo = recortar(cargar_wav(ruta)); sint = recortar(tts(dir_tts, txt))
         f0x, _, _, mcx = analizar(sint); f0y, _, _, mcy = analizar(yo)
-        datos.append((f0x, mcx[:, DIMS], f0y, mcy[:, DIMS]))
+        datos.append([f0x, mcx[:, DIMS], f0y, mcy[:, DIMS]])
         print(f"  {os.path.basename(ruta)}: {len(yo) / SR:.1f}s")
+    # normalización de canal: a cada audio extra (otro micrófono / WhatsApp) se le quita
+    # su "color" medio y se le pone el de las grabaciones de lectura
+    n_c = len(pares) - len(list(extra or []))
+    if extra and n_c > 0:
+        media_lectura = np.vstack([d[3][d[2] > 0] for d in datos[:n_c]]).mean(0)
+        for d in datos[n_c:]:
+            v = d[2] > 0
+            if v.sum() > 20:
+                d[3] = d[3] - d[3][v].mean(0) + media_lectura
     # prueba: siempre el último párrafo de la carpeta (comparable entre entrenamientos);
     # los extra solo se usan para entrenar
     n_carpeta = len(pares) - len(list(extra or []))

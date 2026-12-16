@@ -64,6 +64,16 @@
       "distancia_ia": 11.15,
       "mejora_pct": 40.1,
       "nota": "24 párrafos + 6 tramos del audio 3 (a1 y a2 apartados: parecido de hablante 0,34 y 0,39)"
+    },
+    {
+      "fecha": "2026-12-16 12:40",
+      "archivos": 36,
+      "fotogramas": 71826,
+      "componentes": 32,
+      "distancia_tts": 18.43,
+      "distancia_ia": 10.91,
+      "mejora_pct": 40.8,
+      "nota": "24 párrafos + 12 tramos de 3 notas de voz (52 s), con normalización de canal"
     }
   ],
   "historial": [
@@ -87,6 +97,17 @@
       "distancia_ia": 11.15,
       "mejora_pct": 40.1,
       "nota": "24 párrafos + 6 tramos del audio 3 (a1 y a2 apartados: parecido de hablante 0,34 y 0,39)"
+    },
+    {
+      "tipo": "entrenamiento",
+      "fecha": "2026-12-16 12:40",
+      "archivos": 36,
+      "fotogramas": 71826,
+      "componentes": 32,
+      "distancia_tts": 18.43,
+      "distancia_ia": 10.91,
+      "mejora_pct": 40.8,
+      "nota": "24 párrafos + 12 tramos de 3 notas de voz (52 s), con normalización de canal"
     }
   ]
 }
