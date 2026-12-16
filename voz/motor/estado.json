@@ -1,0 +1,113 @@
+{
+  "creado": "2026-12-15 23:47",
+  "centro": {
+    "tono_st": 0.0,
+    "rango": 1.0,
+    "velocidad": 1.0,
+    "aire": 0.05,
+    "brillo_db": 0.0,
+    "tracto": 1.0,
+    "fuerza_timbre": 1.0
+  },
+  "pasos": {
+    "tono_st": 1.0,
+    "rango": 0.12,
+    "velocidad": 0.05,
+    "aire": 0.05,
+    "brillo_db": 1.2,
+    "tracto": 0.015,
+    "fuerza_timbre": 0.12
+  },
+  "ronda_pendiente": {
+    "n": 1,
+    "texto": "Hoy hace un día tranquilo, y me apetece dar un paseo antes de cenar.",
+    "A": {
+      "tono_st": -0.7757116593039888,
+      "rango": 1.0726374432798895,
+      "velocidad": 0.9843909452140804,
+      "aire": 0.06113418187054694,
+      "brillo_db": 0.604036389638738,
+      "tracto": 1.0011537317866943,
+      "fuerza_timbre": 0.9832238218614794
+    },
+    "B": {
+      "tono_st": 0.7757116593039888,
+      "rango": 0.9273625567201106,
+      "velocidad": 1.0156090547859196,
+      "aire": 0.03886581812945306,
+      "brillo_db": -0.604036389638738,
+      "tracto": 0.9988462682133057,
+      "fuerza_timbre": 1.0167761781385207
+    },
+    "archivos": {
+      "A": "/tmp/claude-0/s/734531414761/scratchpad/voz_datos/ronda001_A.wav",
+      "B": "/tmp/claude-0/s/734531414761/scratchpad/voz_datos/ronda001_B.wav"
+    }
+  },
+  "rondas": 0,
+  "entrenamientos": [
+    {
+      "fecha": "2026-12-15 23:52",
+      "archivos": 24,
+      "fotogramas": 61908,
+      "componentes": 32,
+      "distancia_tts": 18.26,
+      "distancia_ia": 11.28,
+      "mejora_pct": 38.2
+    },
+    {
+      "fecha": "2026-12-16 12:17",
+      "archivos": 30,
+      "fotogramas": 65877,
+      "componentes": 32,
+      "distancia_tts": 18.62,
+      "distancia_ia": 11.15,
+      "mejora_pct": 40.1,
+      "nota": "24 párrafos + 6 tramos del audio 3 (a1 y a2 apartados: parecido de hablante 0,34 y 0,39)"
+    },
+    {
+      "fecha": "2026-12-16 12:40",
+      "archivos": 36,
+      "fotogramas": 71826,
+      "componentes": 32,
+      "distancia_tts": 18.43,
+      "distancia_ia": 10.91,
+      "mejora_pct": 40.8,
+      "nota": "24 párrafos + 12 tramos de 3 notas de voz (52 s), con normalización de canal"
+    }
+  ],
+  "historial": [
+    {
+      "tipo": "entrenamiento",
+      "fecha": "2026-12-15 23:52",
+      "archivos": 24,
+      "fotogramas": 61908,
+      "componentes": 32,
+      "distancia_tts": 18.26,
+      "distancia_ia": 11.28,
+      "mejora_pct": 38.2
+    },
+    {
+      "tipo": "entrenamiento",
+      "fecha": "2026-12-16 12:17",
+      "archivos": 30,
+      "fotogramas": 65877,
+      "componentes": 32,
+      "distancia_tts": 18.62,
+      "distancia_ia": 11.15,
+      "mejora_pct": 40.1,
+      "nota": "24 párrafos + 6 tramos del audio 3 (a1 y a2 apartados: parecido de hablante 0,34 y 0,39)"
+    },
+    {
+      "tipo": "entrenamiento",
+      "fecha": "2026-12-16 12:40",
+      "archivos": 36,
+      "fotogramas": 71826,
+      "componentes": 32,
+      "distancia_tts": 18.43,
+      "distancia_ia": 10.91,
+      "mejora_pct": 40.8,
+      "nota": "24 párrafos + 12 tramos de 3 notas de voz (52 s), con normalización de canal"
+    }
+  ]
+}

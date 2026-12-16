@@ -1,0 +1,48 @@
+{
+ "calma": {
+  "intensa": 1,
+  "normal": 1
+ },
+ "euforia": {
+  "intensa": 1
+ },
+ "tristeza": {
+  "intensa": 1,
+  "intensa+": 1
+ },
+ "llanto": {
+  "intensa+": 2
+ },
+ "frialdad": {
+  "intensa+": 2
+ },
+ "indignacion": {
+  "intensa": 2
+ },
+ "grito": {
+  "intensa+": 2
+ },
+ "miedo": {
+  "normal+": 1
+ },
+ "narrador": {
+  "normal": 5
+ },
+ "tension": {
+  "normal+": 1,
+  "intensa": 2,
+  "normal": 1
+ },
+ "enfado": {
+  "intensa+": 1
+ },
+ "ternura": {
+  "intensa+": 1
+ },
+ "humor": {
+  "intensa": 1
+ },
+ "alegria": {
+  "normal+": 1
+ }
+}

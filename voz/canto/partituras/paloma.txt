@@ -1,0 +1,22 @@
+titulo    Paloma, palomino, va, viene y se vino.
+tempo     84
+compas    4/4
+tonalidad Re menor
+# nota  dur   sílaba      din  tónica
+# --- compás 1
+D3      1     pa          mf
+G3      1     lo          f    *
+A3      2     ma          mf
+# --- compás 2
+F3      0.5   pa          mf
+E3      0.5   lo          mf
+G3      0.5   mi          f    *
+A#3     1     no          mf
+F3      1.5   va          f    *
+# --- compás 3
+C3      1     vie         f    *
+D3      0.5   ne          mf
+E3      0.5   y           mf
+A3      1     se          mf
+F3      2     vi          f    *
+D3      3     no          mf

@@ -1,0 +1,26 @@
+titulo    La-la-la de prueba (melodía original)
+tempo     84
+compas    4/4
+tonalidad Re menor
+# nota  dur   sílaba      din  tónica
+# --- compás 1
+D3      2     la          f    *
+F3      1     la          mf
+A3      1     la          mf
+# --- compás 2
+F3      1     la          mf
+A3      1     la          f    *
+G3      1     la          mf
+A#3     1     la          mf
+# --- compás 3
+G3      2     la          mf
+-       1
+A3      0.5   la          f    *
+A#3     0.5   la          mf
+# --- compás 4
+G3      0.5   la          mf
+F3      0.5   la          mf
+D3      1     la          f    *
+A2      0.5   la          mf
+A#2     1     la          mf
+D3      1.5   la          mf
