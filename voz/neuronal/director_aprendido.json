@@ -26,16 +26,23 @@
   "normal+": 1
  },
  "narrador": {
-  "normal": 1
+  "normal": 5
  },
  "tension": {
   "normal+": 1,
-  "intensa": 1
+  "intensa": 2,
+  "normal": 1
  },
  "enfado": {
   "intensa+": 1
  },
  "ternura": {
   "intensa+": 1
+ },
+ "humor": {
+  "intensa": 1
+ },
+ "alegria": {
+  "normal+": 1
  }
 }

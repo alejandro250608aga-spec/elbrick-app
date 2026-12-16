@@ -132,7 +132,7 @@ def narrar(director, ruta, salida_dir):
             sf.write(wav, y.astype(np.float32), SR); json.dump(info, open(meta, "w"))
         g, antes, despues = OBJ[emo][4:7]
         partes.append(np.zeros(int(SR * antes))); t += antes
-        subs.append((t, t + len(y) / SR, (quien + ": " if quien else "") + texto))
+        subs.append((t, t + len(y) / SR, texto))
         partes.append(y * 10 ** (g / 20)); t += len(y) / SR
         partes.append(np.zeros(int(SR * despues))); t += despues
         informe.append(dict(emocion=emo, personaje=quien, texto=texto, **info))
