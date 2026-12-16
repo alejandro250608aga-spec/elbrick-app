@@ -222,6 +222,8 @@ def entrenar_carpeta(carpeta, ruta_md, dir_tts, salida, extra=None, iters=3):
     pares += list(extra or [])
     print(f"archivos emparejados: {len(pares)}")
     datos = []
+    grupos = [(p[2] if len(p) > 2 else p[0]) for p in pares]   # extra: (wav, texto, audio_origen)
+    pares = [(p[0], p[1]) for p in pares]
     for ruta, txt in pares:
         yo = recortar(cargar_wav(ruta)); sint = recortar(tts(dir_tts, txt))
         f0x, _, _, mcx = analizar(sint); f0y, _, _, mcy = analizar(yo)
@@ -232,10 +234,14 @@ def entrenar_carpeta(carpeta, ruta_md, dir_tts, salida, extra=None, iters=3):
     n_c = len(pares) - len(list(extra or []))
     if extra and n_c > 0:
         media_lectura = np.vstack([d[3][d[2] > 0] for d in datos[:n_c]]).mean(0)
-        for d in datos[n_c:]:
-            v = d[2] > 0
-            if v.sum() > 20:
-                d[3] = d[3] - d[3][v].mean(0) + media_lectura
+        # por audio de origen (lo que comparte micrófono), no por tramo corto
+        for g in set(grupos[n_c:]):
+            idx = [i for i in range(n_c, len(datos)) if grupos[i] == g]
+            sonoros = np.vstack([datos[i][3][datos[i][2] > 0] for i in idx])
+            if len(sonoros) > 50:
+                desplaz = media_lectura - sonoros.mean(0)
+                for i in idx:
+                    datos[i][3] = datos[i][3] + desplaz
     # prueba: siempre el último párrafo de la carpeta (comparable entre entrenamientos);
     # los extra solo se usan para entrenar
     n_carpeta = len(pares) - len(list(extra or []))
