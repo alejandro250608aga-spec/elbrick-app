@@ -227,7 +227,11 @@ def entrenar_carpeta(carpeta, ruta_md, dir_tts, salida, extra=None, iters=3):
         f0x, _, _, mcx = analizar(sint); f0y, _, _, mcy = analizar(yo)
         datos.append((f0x, mcx[:, DIMS], f0y, mcy[:, DIMS]))
         print(f"  {os.path.basename(ruta)}: {len(yo) / SR:.1f}s")
-    prueba, entreno = datos[-1:], datos[:-1] or datos
+    # prueba: siempre el último párrafo de la carpeta (comparable entre entrenamientos);
+    # los extra solo se usan para entrenar
+    n_carpeta = len(pares) - len(list(extra or []))
+    prueba = [datos[n_carpeta - 1]]
+    entreno = [d for i, d in enumerate(datos) if i != n_carpeta - 1] or datos
 
     def pares_de(conj, modelo=None):
         X, Y = [], []

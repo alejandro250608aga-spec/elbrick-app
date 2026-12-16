@@ -54,6 +54,16 @@
       "distancia_tts": 18.26,
       "distancia_ia": 11.28,
       "mejora_pct": 38.2
+    },
+    {
+      "fecha": "2026-12-16 12:17",
+      "archivos": 30,
+      "fotogramas": 65877,
+      "componentes": 32,
+      "distancia_tts": 18.62,
+      "distancia_ia": 11.15,
+      "mejora_pct": 40.1,
+      "nota": "24 párrafos + 6 tramos del audio 3 (a1 y a2 apartados: parecido de hablante 0,34 y 0,39)"
     }
   ],
   "historial": [
@@ -66,6 +76,17 @@
       "distancia_tts": 18.26,
       "distancia_ia": 11.28,
       "mejora_pct": 38.2
+    },
+    {
+      "tipo": "entrenamiento",
+      "fecha": "2026-12-16 12:17",
+      "archivos": 30,
+      "fotogramas": 65877,
+      "componentes": 32,
+      "distancia_tts": 18.62,
+      "distancia_ia": 11.15,
+      "mejora_pct": 40.1,
+      "nota": "24 párrafos + 6 tramos del audio 3 (a1 y a2 apartados: parecido de hablante 0,34 y 0,39)"
     }
   ]
 }
