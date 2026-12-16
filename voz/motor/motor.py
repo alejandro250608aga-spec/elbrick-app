@@ -23,6 +23,7 @@ Comandos:
   python3 -I motor.py ronda ["texto"]
   python3 -I motor.py votar A|B|igual ["comentario"]
   python3 -I motor.py decir "texto" [salida.wav]
+  python3 -I motor.py estilo narrador "texto" [salida.wav]
   python3 -I motor.py deshacer
 Variables: VOZ_DATOS (carpeta de datos), VOZ_TTS (modelo TTS base)
 """
@@ -135,6 +136,52 @@ def render(texto, p, modelo=None):
     f[v] = np.exp(mu + (lf - mu) * p["rango"] + p["tono_st"] * np.log(2) / 12)
     y = pw.synthesize(f, np.ascontiguousarray(sp), np.ascontiguousarray(np.clip(ap, 0.001, 1)), SR, FP)
     return (y / (np.abs(y).max() + 1e-9) * 0.9).astype(np.float32)
+
+
+# ---------------------------------------------------------------------------
+# Estilos: desplazamientos sobre el ADN + acabado de sonido.
+# Cambian CÓMO habla tu voz, nunca de quién es el timbre.
+# ---------------------------------------------------------------------------
+ESTILOS = {
+    # narrador de historias cortas de redes: agudo, muy expresivo, rápido, cercano
+    "narrador": dict(adn={"tono_st": +3.5, "rango": +0.6, "velocidad": +0.25, "brillo_db": +2.5, "aire": -0.03},
+                     pausa_max=0.18, compresion=True, presencia_db=4.0),
+}
+
+
+def acabado(y, pausa_max=None, compresion=False, presencia_db=0.0):
+    from scipy.signal import butter, lfilter
+    y = y.astype(np.float64)
+    if pausa_max:   # acortar silencios: ritmo apretado
+        hop = int(SR * 0.01)
+        e = np.array([np.sqrt((y[i:i + hop] ** 2).mean()) for i in range(0, len(y), hop)])
+        sil = 20 * np.log10(e + 1e-9) < 20 * np.log10(e.max()) - 38
+        keep, run = [], 0
+        for i, s_ in enumerate(sil):
+            run = run + 1 if s_ else 0
+            if not s_ or run * 0.01 <= pausa_max:
+                keep.append(i)
+        y = np.concatenate([y[i * hop:(i + 1) * hop] for i in keep])
+    if presencia_db:  # presencia 2-5 kHz: voz "delante"
+        b, a = butter(2, [2000 / (SR / 2), 5000 / (SR / 2)], btype="band")
+        y = y + (10 ** (presencia_db / 20) - 1) * lfilter(b, a, y)
+    if compresion:  # compresor suave + limitador
+        env = np.sqrt(np.convolve(y ** 2, np.ones(441) / 441, "same")) + 1e-6
+        objetivo = np.percentile(env, 90)
+        g = np.clip((objetivo / env) ** 0.5, 0.5, 3.0)
+        g = np.convolve(g, np.ones(220) / 220, "same")
+        y = np.tanh(1.3 * y * g) / np.tanh(1.3)
+    return (y / (np.abs(y).max() + 1e-9) * 0.9).astype(np.float32)
+
+
+def cmd_estilo(nombre, texto, salida=None):
+    e = cargar(); est = ESTILOS[nombre]
+    p = acotar({k: e["centro"][k] + est["adn"].get(k, 0) for k in ADN})
+    y = render(texto, p, cargar_modelo())
+    y = acabado(y, est.get("pausa_max"), est.get("compresion"), est.get("presencia_db", 0))
+    salida = salida or os.path.join(DATOS, f"estilo_{nombre}.wav")
+    sf.write(salida, y, SR)
+    print(salida)
 
 
 def cargar_modelo():
@@ -265,6 +312,8 @@ if __name__ == "__main__":
         cmd_votar(a[1], a[2] if len(a) > 2 else "")
     elif a[0] == "decir":
         cmd_decir(a[1], a[2] if len(a) > 2 else None)
+    elif a[0] == "estilo":
+        cmd_estilo(a[1], a[2], a[3] if len(a) > 3 else None)
     elif a[0] == "deshacer":
         cmd_deshacer()
     else:
