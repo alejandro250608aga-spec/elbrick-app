@@ -108,7 +108,7 @@ def narrar(director, ruta, salida_dir):
     nombre = os.path.splitext(os.path.basename(ruta))[0]
     titulo, personajes, (t_narr, t_emo), bloques = leer_episodio(ruta)
     if titulo:
-        bloques = [("frase", "narrador", titulo + ".", 0, None), ("pausa", 1.0)] + bloques
+        bloques = [("frase", "narrador", titulo if titulo[-1] in ".!?…" else titulo + ".", 0, None), ("pausa", 1.0)] + bloques
     cache = os.path.join(salida_dir, ".frases"); os.makedirs(cache, exist_ok=True)
     frases = [b for b in bloques if b[0] == "frase"]
     print(f"== {nombre}: {len(frases)} frases, {sum(len(b[2]) for b in frases)} caracteres", flush=True)

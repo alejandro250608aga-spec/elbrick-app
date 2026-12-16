@@ -87,7 +87,8 @@ class Director:
         import torch
         torch.set_num_threads(4)
         self.torch = torch
-        self.m = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
+        disp = os.environ.get("VOZ_DISPOSITIVO") or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.m = ChatterboxMultilingualTTS.from_pretrained(device=disp)
         self.refs = refs
         self.inten = os.path.join(refs, "_intensificadas")
         os.makedirs(self.inten, exist_ok=True)
@@ -100,7 +101,7 @@ class Director:
     def _spk(self):
         try:
             import sherpa_onnx
-            m = os.environ.get("VOZ_SPK", "/tmp/claude-0/s/734531414761/scratchpad/models/spk.onnx")
+            m = os.environ.get("VOZ_SPK") or os.path.join(self.refs, "spk.onnx")
             return sherpa_onnx.SpeakerEmbeddingExtractor(
                 sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=m, num_threads=2))
         except Exception:
@@ -167,7 +168,7 @@ class Director:
         while i < len(lista):
             nombre, r, e = lista[i]
             w = self.m.generate(texto, language_id="es", audio_prompt_path=r, exaggeration=e, cfg_weight=cfg)
-            y = w.squeeze(0).numpy()
+            y = w.squeeze(0).cpu().numpy()
             p, info = self.puntuar(emo, texto, y, voz)
             print(f"  [{emo}] toma {nombre:8s} puntos {p:6.2f} {info}", flush=True)
             if mejor is None or p < mejor[0]:
