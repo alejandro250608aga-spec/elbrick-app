@@ -145,8 +145,7 @@ def render(texto, p, modelo=None):
     f = f0.copy()
     if modelo is not None:
         f = modelo.convertir_f0(f0)
-    lf = np.log(f[v]); mu = lf.mean()
-    f[v] = np.exp(mu + (lf - mu) * p["rango"] + p["tono_st"] * np.log(2) / 12)
+    f[v] = entonacion(f, v, p["rango"], p["tono_st"])
     y = pw.synthesize(f, np.ascontiguousarray(sp), np.ascontiguousarray(np.clip(ap, 0.001, 1)), SR, FP)
     v = vocoder()
     if v is not None:   # la red neuronal reconstruye la voz: fuera el zumbido de WORLD
@@ -198,6 +197,28 @@ def cmd_estilo(nombre, texto, salida=None):
     salida = salida or os.path.join(DATOS, f"estilo_{nombre}.wav")
     sf.write(salida, y, SR)
     print(salida)
+
+
+def entonacion(f, v, rango, tono_st):
+    """
+    Entonación por capas:
+      - melodía de la frase (curva lenta, < ~3 Hz): se escala con 'rango' (expresividad)
+      - micromovimientos (temblor natural, transiciones rápidas): se conservan tal cual
+    Escalar la curva entera (método antiguo) exageraba también los micromovimientos,
+    y eso sonaba a voz de dibujos animados.
+    """
+    lf = np.log(f[v])
+    if os.environ.get("VOZ_ENTONACION_PLANA") or v.sum() < 10:   # método antiguo
+        mu = lf.mean()
+        return np.exp(mu + (lf - mu) * rango + tono_st * np.log(2) / 12)
+    idx = np.where(v)[0]
+    curva = np.interp(np.arange(len(f)), idx, lf)              # rellena los huecos sordos
+    k = int(0.15 / (FP / 1000))                                # 150 ms
+    lenta = np.convolve(np.pad(curva, k, mode="edge"), np.ones(k) / k, "same")[k:-k]
+    micro = curva - lenta
+    mu = lenta[v].mean()
+    nueva = mu + (lenta - mu) * rango + micro + tono_st * np.log(2) / 12
+    return np.exp(nueva[v])
 
 
 def cargar_modelo():

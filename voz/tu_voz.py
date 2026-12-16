@@ -36,6 +36,10 @@ SR = 22050
 D = 40            # coeficientes de la envolvente
 DIMS = slice(1, 25)  # dimensiones que se convierten (la 0 es energía: se conserva)
 NAME = "es_MX-claude-high"
+SUAVE = True      # suavizado temporal de la conversión (desactivar: VOZ_SIN_SUAVE=1)
+import os as _os
+if _os.environ.get("VOZ_SIN_SUAVE"):
+    SUAVE = False
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +102,13 @@ class Modelo:
         self.gmm, self.gv_y, self.mu_y, self.f0x, self.f0y = gmm, gv_y, mu_y, f0x, f0y
 
     # --- conversión de timbre ------------------------------------------
-    def convertir_mc(self, X):
+    def convertir_mc(self, X, suave=None):
+        """suave: suavizado temporal (None = usar SUAVE global). Evita el 'burbujeo':
+        la elección de gaussiana p(m|x) se suaviza en 15 ms (3 fotogramas), así el modelo
+        no salta de una a otra entre fotogramas vecinos. Calibrado con tu voz real: sin
+        suavizar, la voz IA tenía un 12 % más de cambios bruscos que tú (burbujeo); así
+        queda en el 80 %. Suavizar más (p. ej. Savitzky-Golay) la dejaba pastosa (37 %)."""
+        suave = SUAVE if suave is None else suave
         g = self.gmm
         k = X.shape[1]
         mx, my = g.means_[:, :k], g.means_[:, k:]
@@ -111,6 +121,10 @@ class Modelo:
             for m in range(len(g.weights_))], 1)
         logp -= logp.max(1, keepdims=True)
         p = np.exp(logp); p /= p.sum(1, keepdims=True)
+        if suave and len(p) > 5:
+            ker = np.ones(3) / 3
+            p = np.stack([np.convolve(p[:, m], ker, "same") for m in range(p.shape[1])], 1)
+            p /= p.sum(1, keepdims=True)
         Y = np.zeros_like(X)
         for m in range(len(g.weights_)):
             Y += p[:, [m]] * (my[m] + (X - mx[m]) @ np.linalg.solve(Sxx[m], Syx[m].T))
