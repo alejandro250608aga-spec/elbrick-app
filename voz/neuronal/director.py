@@ -115,23 +115,28 @@ class Director:
         e = np.array(self.spk.compute(s))
         return e / np.linalg.norm(e)
 
-    def ref_intensa(self, emo):
+    def ref_intensa(self, emo, voz=0):
+        """Tu muestra llevada al objetivo de la emoción; voz = semitonos extra del personaje."""
         ref, dst, rango = OBJ[emo][:3]
-        dest = os.path.join(self.inten, f"{emo}.wav")
-        if dst is None:
+        dest = os.path.join(self.inten, f"{emo}{voz:+d}.wav" if voz else f"{emo}.wav")
+        if dst is None and not voz:
             return None
         if not os.path.exists(dest):
             y, sr = librosa.load(os.path.join(self.refs, ref + ".wav"), sr=SR)
             f0, rg, _ = medir(y, sr)
-            mover = float(np.clip(dst - 12 * np.log2(f0 / self.f0_base), -4, 8))
-            fac = float(np.clip(rango / max(rg, 1), 0.6, 1.6))
-            if abs(mover) < 1.0 and abs(fac - 1) < 0.15:
+            if dst is None:
+                mover, fac = float(voz), 1.0
+            else:
+                mover = float(np.clip(dst + voz - 12 * np.log2(f0 / self.f0_base), -8, 10))
+                fac = float(np.clip(rango / max(rg, 1), 0.6, 1.6))
+            if not voz and abs(mover) < 1.0 and abs(fac - 1) < 0.15:
                 return None
             intensificar(os.path.join(self.refs, ref + ".wav"), dest, mover, fac)
         return dest
 
-    def puntuar(self, emo, texto, y):
+    def puntuar(self, emo, texto, y, voz=0):
         _, dst, rango, lps = OBJ[emo][:4]
+        dst = None if dst is None else dst + voz
         f0, rg, dur = medir(y, SR)
         letras = len(re.sub(r"[^\wáéíóúüñ]", "", texto.lower()))
         v = letras / max(dur, 0.1)
@@ -147,23 +152,31 @@ class Director:
         return p, dict(st=round(12 * np.log2(f0 / self.f0_base), 1) if f0 else None,
                        rango=round(rg, 1), letras_s=round(v, 1), parecido=sim and round(sim, 2))
 
-    def frase(self, emo, texto, tomas=4):
+    def frase(self, emo, texto, tomas=4, voz=0):
         ref, *_ , ex, cfg = OBJ[emo]
         normal = os.path.join(self.refs, ref + ".wav")
-        intensa = self.ref_intensa(emo)
-        cand = [("normal", normal, ex), ("normal+", normal, min(ex + 0.3, 1.5))]
+        intensa = self.ref_intensa(emo, voz)
+        cand = [] if voz else [("normal", normal, ex), ("normal+", normal, min(ex + 0.3, 1.5))]
         if intensa:
             cand += [("intensa", intensa, ex), ("intensa+", intensa, min(ex + 0.3, 1.5))]
         prefer = self.aprendido.get(emo, {})
         cand.sort(key=lambda c: -prefer.get(c[0], 0))
         mejor = None
-        for nombre, r, e in cand[:tomas]:
+        lista = cand[:tomas]
+        i = 0
+        while i < len(lista):
+            nombre, r, e = lista[i]
             w = self.m.generate(texto, language_id="es", audio_prompt_path=r, exaggeration=e, cfg_weight=cfg)
             y = w.squeeze(0).numpy()
-            p, info = self.puntuar(emo, texto, y)
+            p, info = self.puntuar(emo, texto, y, voz)
             print(f"  [{emo}] toma {nombre:8s} puntos {p:6.2f} {info}", flush=True)
             if mejor is None or p < mejor[0]:
                 mejor = (p, nombre, y, info)
+            i += 1
+            if i == len(lista) and mejor[0] > 10 and len(lista) < tomas + 2:
+                lista.append(lista[0])        # toma rota: una más
+        if voz:
+            return mejor                      # lo aprendido es para tu voz de narrador
         self.aprendido.setdefault(emo, {}).setdefault(mejor[1], 0)
         self.aprendido[emo][mejor[1]] += 1
         return mejor
