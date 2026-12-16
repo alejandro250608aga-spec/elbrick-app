@@ -42,6 +42,19 @@ DATOS = os.environ.get("VOZ_DATOS", os.path.expanduser("~/voz_datos"))
 TTS_DIR = os.environ.get("VOZ_TTS", os.path.join(DATOS, "models", "vits-piper-es_MX-claude-high"))
 ESTADO = os.path.join(AQUI, "estado.json")
 MODELO = os.path.join(DATOS, "modelo_tu_voz.npz")
+VOCODER = os.environ.get("VOZ_VOCODER", os.path.join(DATOS, "models", "vocoder", "vocos-22khz-univ.onnx"))
+_vocoder = None
+
+
+def vocoder():
+    """Vocoder neuronal (Vocos) si está disponible y no se ha desactivado (VOZ_SIN_VOCODER=1)."""
+    global _vocoder
+    if os.environ.get("VOZ_SIN_VOCODER") or not os.path.exists(VOCODER):
+        return None
+    if _vocoder is None:
+        from vocoder import Vocoder
+        _vocoder = Vocoder(VOCODER)
+    return _vocoder
 os.makedirs(DATOS, exist_ok=True)
 
 # ---------------------------------------------------------------------------
@@ -135,6 +148,9 @@ def render(texto, p, modelo=None):
     lf = np.log(f[v]); mu = lf.mean()
     f[v] = np.exp(mu + (lf - mu) * p["rango"] + p["tono_st"] * np.log(2) / 12)
     y = pw.synthesize(f, np.ascontiguousarray(sp), np.ascontiguousarray(np.clip(ap, 0.001, 1)), SR, FP)
+    v = vocoder()
+    if v is not None:   # la red neuronal reconstruye la voz: fuera el zumbido de WORLD
+        y = v.revocodificar(y)
     return (y / (np.abs(y).max() + 1e-9) * 0.9).astype(np.float32)
 
 
